@@ -7,10 +7,10 @@
       "date": "2026-11-11"
     },
     "CV": {
-      "owner": null,
-      "task": null,
-      "commit": null,
-      "date": null
+      "owner": "chronopose",
+      "task": "SCRUM-24",
+      "commit": "3164095",
+      "date": "2026-11-29"
     },
     "ML": {
       "owner": "aylanall",
@@ -61,6 +61,61 @@
       "by": "LugBurz23",
       "commit": "360f1c4",
       "date": "2026-11-27"
+    },
+    "SCRUM-24": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-30": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-31": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-32": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-33": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-34": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-35": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-36": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-37": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-38": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
+    },
+    "SCRUM-61": {
+      "by": "chronopose",
+      "commit": "3164095",
+      "date": "2026-11-29"
     }
   }
 }

@@ -5,8 +5,8 @@
 /.github/ @chronopose
 /src/events/ @chronopose
 /src/fusion/ @chronopose
-# /src/vision/ — роль CV свободна
-# /src/tracking/ — роль CV свободна
+/src/vision/ @chronopose
+/src/tracking/ @chronopose
 /src/models/ @aylanall
 /eval/ @aylanall
 /scripts/eval_gate.py @aylanall
