@@ -1,0 +1,25 @@
+name: Задача
+description: Предложить доработку ChronoPose
+title: "SCRUM-___: "
+body:
+  - type: input
+    id: jira
+    attributes:
+      label: Карточка Jira
+      description: Укажите ключ или ссылку, если задача уже заведена в Jira.
+      placeholder: SCRUM-123
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Ожидаемый результат
+      description: Что нужно изменить и зачем это нужно?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии приёмки
+      description: Укажите проверяемый результат и условия, при которых задача считается выполненной.
+      placeholder: "После выполнения шага X система выдаёт результат Y."
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+name: Ошибка
+description: Сообщить о сбое в ChronoPose
+body:
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Шаги воспроизведения
+      description: Укажите версию или коммит, окружение и последовательность действий.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Фактическое и ожидаемое поведение
+      description: Опишите, что произошло и какой результат ожидался.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Диагностика
+      description: Приложите относящиеся к сбою строки журнала без паролей, токенов и персональных данных.
