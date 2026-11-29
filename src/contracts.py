@@ -32,6 +32,15 @@ class PersonPose(BaseModel):
     bbox: Tuple[float, float, float, float]  # x1, y1, x2, y2
     keypoints: List[Point] = Field(min_length=17, max_length=17)
     score: float = 1.0
+    global_id: Optional[int] = None
+    identity_enabled: bool = False
+    floor_xy_m: Optional[Tuple[float, float]] = None
+
+    @property
+    def person_label(self) -> str:
+        if self.identity_enabled:
+            return f"P-{self.global_id:03d}" if self.global_id is not None else "?"
+        return f"P-{self.track_id:03d}"
 
 
 class Observation(BaseModel):

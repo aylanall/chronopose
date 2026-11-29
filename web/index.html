@@ -72,7 +72,7 @@ tr.new td:first-child { box-shadow:inset 4px 0 0 var(--orange); padding-left:12p
 
 <div class="grid">
   <section class="card" aria-label="Видео">
-    <h2><span>Камера <span id="cam-id">cam_01</span></span><span id="fps">— к/с</span></h2>
+    <h2><span>Камера <span id="cam-id">cam_01</span><select id="camera-select" aria-label="Выбрать камеру" hidden></select></span><span id="fps">— к/с</span></h2>
     <div class="video"><span class="ph" id="ph">Ждём кадры…</span><img id="stream" alt="Видео с камеры со скелетами людей"></div>
   </section>
   <div class="side">
@@ -107,15 +107,27 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 let camId = "cam_01", sound = false, audio = null, seen = new Set();
 const shownAlerts = new Set();
 let latestAlertTime = -Infinity;
+let cameraList = "";
+$("camera-select").onchange = () => { poll(); };
 
 function chip(id, on, label) { const c = $(id); c.className = "chip " + (on === null ? "" : on ? "on" : "off"); if (label) c.lastElementChild.textContent = label; }
 
 async function poll() {
   try {
-    const [cams, people, sensors] = await Promise.all(["/api/cameras", "/api/people", "/api/sensors"].map((u) => fetch(u).then((r) => r.json())));
-    const cam = cams[0];
+    const [cams, allPeople, sensors] = await Promise.all(["/api/cameras", "/api/people", "/api/sensors"].map((u) => fetch(u).then((r) => r.json())));
+    const select = $("camera-select");
+    const cam = cams.find((item) => item.id === select.value) || cams.find((item) => item.id === camId) || cams[0];
+    const ids = JSON.stringify(cams.map((item) => item.id));
+    if (ids !== cameraList) {
+      select.innerHTML = cams.map((item) => `<option value="${esc(item.id)}">${esc(item.id)}</option>`).join("");
+      select.value = cam?.id || "";
+      cameraList = ids;
+    }
+    select.hidden = cams.length < 2;
+    $("cam-id").hidden = !select.hidden;
+    const people = allPeople.filter((person) => person.camera_id === cam?.id);
     if (cam) {
-      if (cam.id !== camId || !$("stream").src) { camId = cam.id; $("cam-id").textContent = camId; $("stream").src = `/api/cameras/${camId}/stream`; }
+      if (cam.id !== camId || !$("stream").src) { camId = cam.id; $("cam-id").textContent = camId; $("stream").src = `/api/cameras/${encodeURIComponent(camId)}/stream`; }
       chip("c-cam", cam.connected, cam.source === "synthetic" ? "Камера · синтетика" : "Камера");
       $("fps").textContent = `${cam.fps.toFixed(1)} к/с`;
     }

@@ -15,23 +15,35 @@ class PoseEstimator(Protocol):
     def __call__(self, frame, t: float) -> List[PersonPose]: ...
 
 
+def load_estimator(model, device=None, imgsz=640) -> PoseEstimator:
+    if isinstance(device, str) and device.startswith("dml:"):
+        from src.vision.directml import DirectMLPoseTracker
+
+        return DirectMLPoseTracker(model, int(device.split(":")[1]), imgsz)
+    return YoloPoseTracker(model, device=device, imgsz=imgsz)
+
+
 class YoloPoseTracker:
     """YOLO-pose с ByteTrack. Модель скачивается ultralytics при первом запуске."""
 
     def __init__(self, model: str = "yolo26n-pose.pt", tracker: str = "bytetrack.yaml",
-                 conf: float = 0.4, imgsz: int = 640, device: Optional[str] = None) -> None:
+                 conf: float = 0.1, imgsz: int = 640, device: Optional[str] = None) -> None:
         from ultralytics import YOLO
 
         self.model = YOLO(model)
         self.tracker, self.conf, self.imgsz, self.device = tracker, conf, imgsz, device
 
+    def reset(self):
+        for tracker in getattr(self.model.predictor, "trackers", ()):
+            tracker.reset()
+
     def __call__(self, frame, t: float) -> List[PersonPose]:
         res = self.model.track(frame, persist=True, tracker=self.tracker, conf=self.conf,
                                imgsz=self.imgsz, device=self.device, verbose=False, classes=[0])[0]
-        if res.keypoints is None or res.boxes is None or len(res.boxes) == 0:
+        if res.keypoints is None or res.boxes is None or res.boxes.id is None:
             return []
         boxes = res.boxes.xyxy.cpu().numpy()
-        ids = res.boxes.id.cpu().numpy().astype(int) if res.boxes.id is not None else [-1] * len(boxes)
+        ids = res.boxes.id.cpu().numpy().astype(int)
         scores = res.boxes.conf.cpu().numpy()
         kxy = res.keypoints.xy.cpu().numpy()
         kconf = res.keypoints.conf.cpu().numpy() if res.keypoints.conf is not None else None
