@@ -23,6 +23,10 @@
 
 В Settings → Pages → Build and deployment → Source выберите **GitHub Actions**. Workflow **Pages** публикует существующие страницы из `docs/` и собранную доску после каждого изменения `main`. Его также можно запустить вручную из вкладки Actions.
 
+## Связь PR с Jira
+
+Добавляйте ключ Jira в заголовок PR или имя ветки. Workflow `pr-hygiene` проверяет наличие ключа, а GitHub for Atlassian отображает данные GitHub в разделе «Разработка» карточки Jira. Для контрольной проверки откройте [SCRUM-20](https://chronopose.atlassian.net/browse/SCRUM-20) и сравните ссылку в разделе «Разработка» с [PR №12](https://github.com/chronopose/chronopose/pull/12). Связь подтверждена 29 ноября 2026 года.
+
 ## 3. Защита ветки `main` — настроить один раз после публикации
 
 GitHub → Settings → Rules → Rulesets → New ruleset → **Import a ruleset**: сейчас файл [`.github/rulesets/main-stage1.json`](../.github/rulesets/main-stage1.json), после разбора ролей — [`main-stage2.json`](../.github/rulesets/main-stage2.json) (задача SCRUM-90). Вручную то же самое, цель — `main`:
