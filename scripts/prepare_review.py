@@ -1,11 +1,9 @@
-"""ИИ-ревью без платного API: собирает изменения ветки и правила проекта в один запрос.
+"""Собирает изменения ветки и правила проекта для ревью.
 
-    python scripts/ai_review_prompt.py            # сравнить с origin/main, записать ai-review.md
-    python scripts/ai_review_prompt.py --base main
+    python scripts/prepare_review.py            # сравнить с origin/main, записать review-notes.md
+    python scripts/prepare_review.py --base main
 
-Файл ai-review.md вставьте целиком в любой ИИ-чат (бесплатный тоже подходит)
-или скажите Claude Code «проведи ревью по ai-review.md». Замечания по делу — в PR.
-Файл в git не попадает.
+Сводка хранится локально. Замечания по ревью оставляйте в PR.
 """
 from __future__ import annotations
 
@@ -14,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAX_DIFF_CHARS = 60_000  # больше бесплатный чат обычно не примет — значит, PR пора резать
+MAX_DIFF_CHARS = 60_000
 
 CHECKLIST = """\
 Проверь изменения как строгий ревьюер команды. Ответь по-русски, списком, самое важное первым.
@@ -31,7 +29,7 @@ def git(*args: str) -> str:
 
 
 def build(base: str) -> str:
-    rules = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    rules = (ROOT / "docs" / "development.md").read_text(encoding="utf-8")
     log = git("log", "--oneline", f"{base}..HEAD")
     stat = git("diff", "--stat", f"{base}...HEAD")
     diff = git("diff", f"{base}...HEAD")
@@ -44,11 +42,11 @@ def build(base: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base", default="origin/main")
-    p.add_argument("--out", default="ai-review.md")
+    p.add_argument("--out", default="review-notes.md")
     a = p.parse_args(argv)
     text = build(a.base)
     (ROOT / a.out).write_text(text, encoding="utf-8")
-    print(f"Готово: {a.out}, {len(text)} символов. Вставьте его в ИИ-чат целиком.")
+    print(f"Сводка для ревью: {a.out}, {len(text)} символов.")
     return 0
 
 

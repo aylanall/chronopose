@@ -8,7 +8,7 @@ models/*.pt
 models/*.onnx
 mlruns/
 mlartifacts/
-ai-review.md
+review-notes.md
 infra/mosquitto/passwd
 .env
 models/*.joblib

@@ -27,7 +27,7 @@
   const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:";
   function prepare(src) {
     src = src.replace(/<aside[\s\S]*?<\/aside>/gi, "");
-    src = src.replace(/<img\b[^>]*src="\/_blob\/[^"]*"[^>]*>/gi, ""); // приватные картинки claude.ai не публикуем
+    src = src.replace(/<img\b[^>]*src="\/_blob\/[^"]*"[^>]*>/gi, ""); // пропускаем картинки с временными ссылками
     return src.replace(/<x-embed([^>]*)>([\s\S]*?)<\/x-embed>/gi, (m, attrs, body) => {
       const doc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">` +
         `<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>${body}</body></html>`;
