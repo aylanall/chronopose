@@ -1,6 +1,7 @@
 # Сервер MVP. Нейросеть позы — отдельно: requirements-vision.txt (тянет PyTorch, ~2 ГБ).
 numpy>=1.26
-opencv-python-headless>=4.9
+# В ветке OpenCV 5 Python API CascadeClassifier недоступен в headless-сборке Linux.
+opencv-python-headless>=4.9,<5
 pydantic>=2.14.4
 fastapi>=0.110
 uvicorn[standard]>=0.54.0
