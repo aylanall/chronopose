@@ -33,11 +33,17 @@ class VideoSource:
 
     def stop(self) -> None:
         self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout=4)
 
     def _open(self):
         import cv2
 
-        cap = cv2.VideoCapture(self.source)
+        if isinstance(self.source, str) and self.source.startswith(("http://", "https://", "rtsp://")):
+            cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG, [
+                cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 3000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 3000])
+        else:
+            cap = cv2.VideoCapture(self.source)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         return cap
 
@@ -48,9 +54,10 @@ class VideoSource:
         while not self._stop.is_set():
             cap = self._open()
             if not cap.isOpened():
+                cap.release()
                 self.connected = False
                 log.warning("нет видео от %s, повтор через %.0f с", self.source, self.reconnect_delay)
-                time.sleep(self.reconnect_delay)
+                self._stop.wait(self.reconnect_delay)
                 continue
             self.connected = True
             log.info("видео подключено: %s", self.source)
@@ -59,9 +66,6 @@ class VideoSource:
             while not self._stop.is_set():
                 ok, frame = cap.read()
                 if not ok:
-                    if is_file and self.loop_file:
-                        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                        continue
                     break
                 with self._lock:
                     self._frame, self._t = frame, time.time()
@@ -70,11 +74,16 @@ class VideoSource:
                 if time.time() - t_win >= 2.0:
                     self.fps, n, t_win = n / (time.time() - t_win), 0, time.time()
                 if delay:
-                    time.sleep(delay)
+                    self._stop.wait(delay)
             cap.release()
             self.connected = False
+            with self._lock:
+                self._frame = None
+                self.fps = 0.0
+            if is_file and not self.loop_file:
+                return
             log.warning("видео оборвалось, переподключение")
-            time.sleep(self.reconnect_delay)
+            self._stop.wait(self.reconnect_delay)
 
     def latest(self) -> Tuple[Optional[object], float, int]:
         """Последний кадр, время приёма и номер. Кадр None — пока нет ни одного."""

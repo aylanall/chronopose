@@ -26,7 +26,8 @@ def draw_overlay(img, obs: Observation, labels: Optional[Dict[int, str]] = None,
         x1, y1, x2, y2 = (int(v) for v in p.bbox)
         cv2.rectangle(img, (x1, y1), (x2, y2), col, 1)
         act = labels.get(p.track_id, "")
-        text = f"ID {p.track_id:03d} {act.upper()}" if act else f"ID {p.track_id:03d}"
+        name = p.person_label if p.identity_enabled else f"ID {p.track_id:03d}"
+        text = f"{name} {act.upper()}" if act else name
         cv2.rectangle(img, (x1, max(0, y1 - 22)), (x1 + 9 * len(text) + 10, y1), col, -1)
         cv2.putText(img, text, (x1 + 5, y1 - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (20, 20, 20), 1, cv2.LINE_AA)
     return img

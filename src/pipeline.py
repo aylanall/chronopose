@@ -29,6 +29,9 @@ class TrackState:
     probs: Dict[str, float] = field(default_factory=dict)
     last_t: float = 0.0
     fused: Optional[dict] = None
+    person: str = "?"
+    global_id: Optional[int] = None
+    floor_xy_m: Optional[Tuple[float, float]] = None
 
 
 class Pipeline:
@@ -51,6 +54,13 @@ class Pipeline:
         with self._lock:
             return self._on_observation(obs)
 
+    def camera_disconnected(self, camera_id: str) -> None:
+        with self._lock:
+            self.last_obs.pop(camera_id, None)
+            self.next_eval.pop(camera_id, None)
+            for key in [k for k in self.tracks if k[0] == camera_id]:
+                del self.tracks[key]
+
     def _on_observation(self, obs: Observation) -> List[Alert]:
         cam = obs.camera_id
         self.last_obs[cam] = obs
@@ -58,6 +68,7 @@ class Pipeline:
             st = self.tracks.setdefault((cam, p.track_id), TrackState())
             st.buffer.add(obs.t, p)
             st.last_t = obs.t
+            st.person, st.global_id, st.floor_xy_m = p.person_label, p.global_id, p.floor_xy_m
         for key in [k for k, st in self.tracks.items() if k[0] == cam and obs.t - st.last_t > self.forget_s]:
             del self.tracks[key]
         if obs.t < self.next_eval.get(cam, obs.t):
@@ -75,7 +86,7 @@ class Pipeline:
             st.label, st.probs = pred.label, pred.probs
             fw = fuse(pred, self.sync.imu_peak(pred))
             st.fused = fw.model_dump()
-            ev = st.engine.step(fw.t_end, fw.p_fall, fw.imu_peak, person=f"P-{tid:03d}", camera_id=cam,
+            ev = st.engine.step(fw.t_end, fw.p_fall, fw.imu_peak, person=st.person, camera_id=cam,
                                 zone=self.zones.get(cam, "A"))
             if ev is not None:
                 out.append(self._emit(ev))
@@ -95,7 +106,8 @@ class Pipeline:
 
     def people(self, camera_id: Optional[str] = None) -> List[dict]:
         with self._lock:
-            return [{"camera_id": c, "track_id": tid, "person": f"P-{tid:03d}", "action": st.label,
+            return [{"camera_id": c, "track_id": tid, "person": st.person, "action": st.label,
+                     "global_id": st.global_id, "floor_xy_m": st.floor_xy_m,
                      "probs": {k: round(v, 3) for k, v in st.probs.items()}, "state": st.engine.state,
                      "last_seen": st.last_t, "fused": st.fused}
                     for (c, tid), st in sorted(self.tracks.items()) if camera_id in (None, c)]

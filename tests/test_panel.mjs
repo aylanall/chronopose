@@ -103,3 +103,14 @@ test("видеопоток запрашивается заново после о
   stream.onload();
   assert.equal(placeholder.hidden, true);
 });
+
+test("выбранная камера сохраняется после опроса панели", async () => {
+  const p = panel(["left", "right"].map((id) => ({ id, connected: true, fps: 12 })));
+  await p.poll();
+  const select = p.element("camera-select");
+  assert.equal(select.hidden, false);
+  select.value = "right";
+  await p.poll();
+  await p.poll();
+  assert.equal(p.element("stream").src, "/api/cameras/right/stream");
+});

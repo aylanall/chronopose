@@ -8,6 +8,7 @@ COPY requirements.txt requirements-vision.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
  && if [ "$VISION" = "1" ]; then pip install --no-cache-dir -r requirements-vision.txt; fi
 COPY src ./src
+COPY config ./config
 COPY web ./web
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"

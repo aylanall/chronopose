@@ -5,6 +5,7 @@ __pycache__/
 data/
 *.mp4
 models/*.pt
+models/*.onnx
 mlruns/
 mlartifacts/
 ai-review.md
