@@ -52,6 +52,10 @@ tests/        pytest
 .github/      CI и захват ролей
 ```
 
+## Вклад в проект
+
+- [LugBurz23](https://github.com/LugBurz23) — приём телеметрии IMU по MQTT и настройка авторизации Mosquitto. [PR №17](https://github.com/chronopose/chronopose/pull/17), [PR №18](https://github.com/chronopose/chronopose/pull/18).
+
 ## Локально
 
 ```bash
