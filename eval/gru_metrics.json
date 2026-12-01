@@ -1,0 +1,99 @@
+{
+  "task": "SCRUM-41",
+  "model": "SkeletonGRU",
+  "data_origin": "synthetic",
+  "evaluation_scope": "synthetic validation only; not a real-world performance claim",
+  "dataset": "chronopose_gru_data.npz",
+  "checkpoint": "models/fall_gru.pt",
+  "device": "cpu",
+  "training_config": {
+    "epochs_requested": 35,
+    "patience": 7,
+    "batch_size": 128,
+    "learning_rate": 0.001,
+    "seed": 20261130
+  },
+  "model_config": {
+    "input_size": 51,
+    "hidden_size": 64,
+    "num_layers": 2,
+    "num_classes": 4,
+    "dropout": 0.25
+  },
+  "best_epoch": 21,
+  "validation_loss": 0.24183496832847595,
+  "train_sequences": 3685,
+  "validation_sequences": 917,
+  "train_class_counts": {
+    "stand": 2112,
+    "walk": 873,
+    "fall": 285,
+    "lie": 415
+  },
+  "validation_class_counts": {
+    "stand": 560,
+    "walk": 196,
+    "fall": 71,
+    "lie": 90
+  },
+  "accuracy": 0.8211559432933478,
+  "macro_f1": 0.8692681445490434,
+  "per_class": {
+    "stand": {
+      "precision": 0.889763779527559,
+      "recall": 0.8071428571428572,
+      "f1": 0.846441947565543,
+      "support": 560
+    },
+    "walk": {
+      "precision": 0.5645161290322581,
+      "recall": 0.7142857142857143,
+      "f1": 0.6306306306306306,
+      "support": 196
+    },
+    "fall": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 71
+    },
+    "lie": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 90
+    }
+  },
+  "confusion_matrix": [
+    [
+      452,
+      108,
+      0,
+      0
+    ],
+    [
+      56,
+      140,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      71,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      90
+    ]
+  ],
+  "class_order": [
+    "stand",
+    "walk",
+    "fall",
+    "lie"
+  ]
+}
