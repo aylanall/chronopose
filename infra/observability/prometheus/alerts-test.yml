@@ -21,3 +21,26 @@ tests:
         exp_alerts:
           - exp_labels: {job: chronopose, instance: "app:8000", severity: critical}
             exp_annotations: {summary: Required component is unavailable}
+  - interval: 10s
+    input_series:
+      - series: 'chronopose_journal_disk_free_bytes{job="chronopose"}'
+        values: '1000000000 100000000 100000000 100000000 100000000 1000000000'
+      - series: 'chronopose_journal_backup_age_seconds{job="chronopose"}'
+        values: '-1+0x14 60'
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: ChronoposeJournalDiskLow
+        exp_alerts:
+          - exp_labels: {job: chronopose, severity: critical}
+            exp_annotations: {summary: Journal filesystem has limited free space}
+      - eval_time: 50s
+        alertname: ChronoposeJournalDiskLow
+        exp_alerts: []
+      - eval_time: 120s
+        alertname: ChronoposeBackupStale
+        exp_alerts:
+          - exp_labels: {job: chronopose, severity: warning}
+            exp_annotations: {summary: Journal backup missing or older than two hours}
+      - eval_time: 150s
+        alertname: ChronoposeBackupStale
+        exp_alerts: []

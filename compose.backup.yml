@@ -1,0 +1,21 @@
+# Optional overlay; backup directory should be a separate physical disk.
+services:
+  app:
+    environment:
+      EVENT_BACKUP_DIRECTORY: /backups
+    volumes:
+      - "${BACKUP_DIRECTORY:?Set BACKUP_DIRECTORY}:/backups:ro"
+  backup:
+    build: { context: ., args: { VISION: "0" } }
+    entrypoint: ["python", "-m", "src.backup"]
+    command: ["run", "--source", "${EVENT_JOURNAL_PATH:-/app/data/event-journal.db}", "--directory", "/backups",
+              "--interval", "${BACKUP_INTERVAL_SECONDS:-3600}", "--keep", "${BACKUP_KEEP:-24}"]
+    volumes:
+      - app-data:/app/data:ro
+      - "${BACKUP_DIRECTORY:?Set BACKUP_DIRECTORY}:/backups"
+    depends_on:
+      app: { condition: service_started }
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -36,3 +36,21 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: Volatile delivery queue rejected an item
+      - alert: ChronoposeJournalDiskLow
+        expr: chronopose_journal_disk_free_bytes < 268435456 or chronopose_journal_disk_free_ratio < 0.1
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: Journal filesystem has limited free space
+      - alert: ChronoposeJournalDiskProbeFailed
+        expr: chronopose_journal_disk_probe_healthy == 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Journal disk probe unavailable
+      - alert: ChronoposeBackupStale
+        expr: chronopose_journal_backup_age_seconds < 0 or chronopose_journal_backup_age_seconds > 7200
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: Journal backup missing or older than two hours

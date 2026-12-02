@@ -25,6 +25,15 @@ def render_metrics(report, uptime):
     gauge("storage_healthy", "Storage probe succeeded recently", int(c["storage"]["status"] == "healthy"))
     if c["journal"]["status"] != "not_configured":
         gauge("journal_healthy", "Durable event journal is available", int(c["journal"]["status"] == "healthy"))
+        disk = c["journal"].get("disk", {})
+        if disk:
+            gauge("journal_disk_probe_healthy", "Journal disk probe available", int(disk["status"] != "unknown"))
+            if "free_bytes" in disk:
+                gauge("journal_disk_free_bytes", "Available bytes on journal filesystem", disk["free_bytes"])
+                gauge("journal_disk_free_ratio", "Available fraction of journal filesystem", disk["free_ratio"])
+            if "backup_age_s" in disk:
+                gauge("journal_backup_age_seconds", "Age of latest published backup; -1 if missing",
+                      disk["backup_age_s"])
     if c["bus"]["connected"] is not None:
         gauge("bus_connected", "Configured message bus is connected", int(c["bus"]["connected"]))
     for key in ("accepted", "delivered", "failed", "rejected", "queue_depth", "capacity"):

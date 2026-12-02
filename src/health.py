@@ -100,6 +100,7 @@ def component_health(ctx, now=None):
                 or any(d["status"] != "healthy" for d in imu.values())
                 or any(d["status"] != "healthy" for d in delivery.values())
                 or processing["status"] != "healthy"
+                or journal.get("disk", {}).get("status", "healthy") != "healthy"
                 or any(a["status"] != "healthy" for a in actuators.values()))
     status = "unavailable" if not ready else "degraded" if degraded else "healthy"
     return {"ok": ready, "status": status, "components": {

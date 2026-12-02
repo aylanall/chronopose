@@ -3,7 +3,7 @@ services:
   app:
     build: { context: ., args: { VISION: "${VISION:-0}" } }
     environment:
-      EVENT_JOURNAL: /app/data/event-journal.db
+      EVENT_JOURNAL: "${EVENT_JOURNAL_PATH:-/app/data/event-journal.db}"
       OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
       CHRONOPOSE_TRACE_SAMPLE_RATIO: "${CHRONOPOSE_TRACE_SAMPLE_RATIO:-0.1}"
     volumes:

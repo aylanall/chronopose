@@ -3,7 +3,8 @@
 set -euo pipefail
 export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 24)"
 export CHRONOPOSE_TRACE_SAMPLE_RATIO=1
-compose=(docker compose -p chronopose-ops-test -f compose.observability.yml)
+export BACKUP_DIRECTORY="$(mktemp -d)"
+compose=(docker compose -p "chronopose-ops-test-${RANDOM}-$$" -f compose.observability.yml -f compose.backup.yml)
 cleanup() {
   rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -11,6 +12,8 @@ cleanup() {
     "${compose[@]}" logs --tail=80 || true
   fi
   "${compose[@]}" down -v --remove-orphans || true
+  # This is the unique directory allocated by mktemp above, not a deployment backup path.
+  rm -rf -- "$BACKUP_DIRECTORY" || echo "Test backup directory retained: $BACKUP_DIRECTORY" >&2
   exit "$rc"
 }
 trap cleanup EXIT
@@ -55,6 +58,9 @@ trace_id="$("${compose[@]}" exec -T app python -c 'import os,sqlite3,sys; db=sql
 [[ "$trace_id" =~ ^[0-9a-f]{32}$ ]]
 wait_for 90 trace_ready "$trace_id"
 echo "Monitoring, dashboard and linked outbox trace verified"
+"${compose[@]}" run --rm --no-deps backup create --source /app/data/event-journal.db --directory /backups
+"${compose[@]}" exec -T backup python -c 'from pathlib import Path; import sys,sqlite3; from src.backup import restore; candidates=list(Path("/backups").glob("journal-*/manifest.json")); bundle=max(candidates,key=lambda p:p.stat().st_mtime).parent; restore(bundle,"/tmp/recovery-test.db"); db=sqlite3.connect("/tmp/recovery-test.db"); assert db.execute("SELECT id FROM journal_events WHERE id=?",(sys.argv[1],)).fetchone(); assert db.execute("SELECT traceparent FROM journal_trace WHERE event_id=?",(sys.argv[1],)).fetchone(); assert db.execute("SELECT COUNT(*) FROM journal_delivery WHERE event_id=?",(sys.argv[1],)).fetchone()[0]==2' "$id"
+echo "Online backup and independent restore verified"
 # Stop the app independently; Prometheus must detect outage in less than 5 min.
 start=$SECONDS
 "${compose[@]}" stop app

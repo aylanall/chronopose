@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 import threading
 import time
 from pathlib import Path
 
 from src.contracts import Alert, Event
+from src.disk_probe import DiskProbe
 from src.telemetry import measured, operation, trace_parent
 
 log = logging.getLogger(__name__)
@@ -51,6 +53,7 @@ class EventJournal:
             );
         """)
         self._refresh()
+        self.disk_probe = DiskProbe(path.parent, os.environ.get("EVENT_BACKUP_DIRECTORY"))
 
     def _refresh(self):
         rows = self.conn.execute("""
@@ -69,7 +72,8 @@ class EventJournal:
 
     def health(self):
         with self._stats_lock:
-            return {"status": "healthy" if self._healthy else "unavailable"}
+            status = "healthy" if self._healthy else "unavailable"
+        return {"status": status, "disk": self.disk_probe.snapshot()}
 
     def stats(self, sink):
         with self._stats_lock:
@@ -192,6 +196,7 @@ class EventJournal:
         return self._row(rows[0]) if rows else None
 
     def close(self):
+        self.disk_probe.close()
         with self._lock:
             self.conn.close()
 
