@@ -16,11 +16,12 @@ jobs:
   claim:
     if: "!contains(github.event.head_commit.message, '[roles-bot]')"
     runs-on: ubuntu-latest
+    environment: roles-bot
     steps:
       - uses: actions/checkout@v7
         with:
-          # Если main защищена правилами, бот пушит токеном владельца из секрета (см. docs/process.md, раздел 3).
-          token: ${{ secrets.ROLES_BOT_TOKEN || github.token }}
+          # Токен доступен только в защищённом окружении roles-bot.
+          token: ${{ secrets.ROLES_BOT_TOKEN }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

@@ -4,12 +4,23 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      release_bundle:
+        description: Собрать архив проверенного Docker-образа
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
@@ -30,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Сборка образа сервера
         run: docker build -t chronopose:ci .
       - name: Образ запускается и отвечает
@@ -37,3 +50,25 @@ jobs:
           docker run -d --name app -p 8000:8000 chronopose:ci
           for i in $(seq 1 30); do curl -sf http://localhost:8000/api/health && exit 0; sleep 1; done
           docker logs app; exit 1
+
+      - name: Упаковать проверенный образ
+        if: inputs.release_bundle == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=preview
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          docker tag chronopose:ci "chronopose:$version"
+          mkdir -p dist
+          docker save "chronopose:$version" | gzip -n > dist/chronopose-image.tar.gz
+          (cd dist && sha256sum chronopose-image.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: inputs.release_bundle == true
+        with:
+          name: release-bundle
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

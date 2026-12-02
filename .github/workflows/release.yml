@@ -1,28 +1,77 @@
 name: release
 
-# Релиз по тегу: git tag v0.1-mvp && git push origin v0.1-mvp
-# Заметки к релизу собираются из названий слитых PR (разделы — .github/release.yml).
+# Теги v* создаёт руководитель только из проверенной main.
+# PR с изменениями конвейера репетирует сборку, но ничего не публикует.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/release.yml"
+      - ".github/workflows/ci.yml"
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
-      - run: pip install pytest
-      - name: Релиз только с зелёными тестами и гейтом качества
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Проверить версию и происхождение тега
+        if: github.ref_type == 'tag'
+        shell: bash
         run: |
-          pytest -q
-          python scripts/eval_gate.py
-      - name: Создать релиз
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-[A-Za-z0-9][A-Za-z0-9.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
+            echo "::error::Некорректная версия релиза"
+            exit 1
+          fi
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+            echo "::error::Тег должен указывать на коммит из истории main"
+            exit 1
+          }
+
+  verify-and-build:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+    with:
+      release_bundle: true
+    permissions:
+      contents: read
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    needs: verify-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: dist
+      - name: Проверить контрольную сумму
+        run: cd dist && sha256sum --check SHA256SUMS
+      - name: Опубликовать GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            dist/chronopose-image.tar.gz dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "$GITHUB_REF_NAME" "${flags[@]}"

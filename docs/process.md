@@ -33,20 +33,21 @@
 
 Добавляйте ключ Jira в заголовок PR или имя ветки. Workflow `pr-hygiene` проверяет наличие ключа, а GitHub for Atlassian отображает данные GitHub в разделе «Разработка» карточки Jira. Для контрольной проверки откройте [SCRUM-20](https://chronopose.atlassian.net/browse/SCRUM-20) и сравните ссылку в разделе «Разработка» с [PR №12](https://github.com/chronopose/chronopose/pull/12). Связь подтверждена 29 ноября 2026 года.
 
-## 3. Защита ветки `main` — настроить один раз после публикации
+## 3. Защита ветки `main`
 
-GitHub → Settings → Rules → Rulesets → New ruleset → **Import a ruleset**: сейчас файл [`.github/rulesets/main-stage1.json`](../.github/rulesets/main-stage1.json), после разбора ролей — [`main-stage2.json`](../.github/rulesets/main-stage2.json) (задача SCRUM-90). Вручную то же самое, цель — `main`:
+Постоянные разработчики получают доступ Write и работают в отдельных ветках общего репозитория. Слияние в `main` выполняет руководитель после ревью и успешного CI.
 
-- Require a pull request before merging, 1 approval, Require review from Code Owners.
-- Require status checks to pass: `test` (workflow `ci`).
-- Block force pushes.
+В Settings → Rules → Rulesets сохраняем действующее правило `main-protection`: Restrict updates, Restrict deletions и Block force pushes, Repository admin — Always allow.
 
-Бот ролей коммитит `ROLES.md` и `CODEOWNERS` прямо в `main`. С включёнными правилами ему нужно право обхода. Варианты:
+Дополнительные проверки активированы 02.12.2026 отдельным ruleset [`main-quality`](https://github.com/chronopose/chronopose/rules/28543145), конфигурация — [main-stage2.json](../.github/rulesets/main-stage2.json). Правило `main-protection` сохранено. В нём обязательны PR, одно независимое одобрение, закрытие обсуждений и успешные проверки GitHub Actions `test`, `docker`, `check`, `analyze` на актуальной ветке. Новые коммиты сбрасывают старые одобрения. CODEOWNERS автоматически приглашает владельцев кода на ревью; отдельное требование одобрения CODEOWNER не включаем, чтобы автор задачи мог получить ревью другого разработчика.
 
-1. Владелец репозитория создаёт fine-grained токен (Contents: read and write, только этот репозиторий) и кладёт его в секрет `ROLES_BOT_TOKEN`. Себя (Repository admin) добавляет в Bypass list правила.
-2. Не включать «Require a pull request» до тех пор, пока все пять ролей не будут разобраны.
+Исключение Repository admin — Always allow необходимо для прямого коммита бота ролей с токеном владельца. Администратор также технически может обойти проверки: в обычной работе руководитель сливает только зелёные и одобренные PR, не используя обход. Для запрета обхода проверок самому руководителю потребуется отдельная идентичность бота или изменение механизма обновления ролей.
 
-Проверьте после настройки: закройте тестовую задачу и посмотрите, обновился ли `ROLES.md`.
+Бот ролей коммитит `ROLES.md` и `CODEOWNERS` в `main`. Для этого создайте окружение `roles-bot` (Settings → Environments), разрешите deployments только из ветки `main` (Selected branches and tags, тип Branch, шаблон main). Владелец создаёт fine-grained токен с Contents: read and write только для этого репозитория и сохраняет его как **environment secret** `ROLES_BOT_TOKEN` в `roles-bot`. Не добавляйте токен в repository secrets. Workflow claim-role использует только этот секрет. Изменения workflow и скриптов, выполняемых с токеном, проверяет руководитель перед слиянием.
+
+Проверяйте настройки окружения и фактическую запись бота в защищённую main при изменениях реестра или его генератора. Успешный запуск без изменений сам по себе не подтверждает право записи.
+
+Приёмка SCRUM-90 (02.12.2026): через GitHub API подтверждены Active и параметры трёх rulesets: main-protection (27021093), main-quality (28543145), release-tags (28543136). Фактическая запись бота в защищённую main подтверждена [коммитом bd5acaf](https://github.com/chronopose/chronopose/commit/bd5acaf12f721cf72f1312fc7d5e7663aaab584c). Исключение администратора сохраняется для бота.
 
 ## 4. Качество проверяет машина
 
@@ -79,7 +80,29 @@ GitHub → Settings → Rules → Rulesets → New ruleset → **Import a rulese
 
 ## 8. Релизы
 
-- Релиз — это тег: `git tag v0.1-mvp && git push origin v0.1-mvp`. Workflow `release` прогоняет тесты и гейт, затем собирает заметки к релизу из названий PR.
+Руководитель создаёт версионный тег на коммите из истории `main` после успешного CI. Правило [`release-tags`](https://github.com/chronopose/chronopose/rules/28543136) активировано 02.12.2026; конфигурация — [release-tags.json](../.github/rulesets/release-tags.json): Active, Include by pattern `v*`, Restrict creations, Restrict updates и Restrict deletions. Bypass — Repository admin, Always allow. Это не меняет правила рабочей ветки и бота ролей.
+
+```bash
+git switch main
+git pull --ff-only origin main
+git tag -a v0.1-mvp -m "MVP"
+git push origin v0.1-mvp
+```
+
+Workflow `release` проверяет формат и происхождение тега, вызывает тот же CI, что и PR (ruff, pytest, Node-тесты, гейт качества, Docker smoke test), упаковывает именно проверенный Docker-образ и публикует GitHub Release с автоматически сформированными заметками, архивом `chronopose-image.tar.gz` и `SHA256SUMS`. Сборка с суффиксом (например, `-mvp`, `-demo`) публикуется как pre-release. Изменения конвейера в PR запускают репетицию упаковки без публикации.
+
+Проверка и запуск скачанного архива (Linux/WSL, Docker):
+
+```bash
+sha256sum -c SHA256SUMS
+docker load -i chronopose-image.tar.gz
+docker run --rm -p 8000:8000 chronopose:v0.1-mvp
+```
+
+Откройте http://localhost:8000. Образ по умолчанию предназначен для синтетического демо без нейросети; реальный контур с телефонами и ESP32 описан в [run.md](run.md). Публикация сайта Pages остаётся отдельной автоматизацией при изменении `main`. Автоматического развёртывания на внешнем сервере нет.
+
+При красном CI релиз не публикуется. Повторите запуск после устранения временного сбоя; для исправления кода создайте новую версию с новым тегом. Не перемещайте опубликованные теги. Для отката используйте предыдущий проверенный архив и его тег.
+
 - Плановые теги: `v0.1-mvp` — 01.12.2026, `v1.0-demo` — 11.12.2026.
 
 ## 9. Демо без сюрпризов
