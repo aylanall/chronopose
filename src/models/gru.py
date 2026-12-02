@@ -110,10 +110,7 @@ def load_gru_checkpoint(
 ) -> Tuple[SkeletonGRU, Dict[str, Any]]:
     """Load a checkpoint produced by scripts/train_gru.py."""
     target_device = torch.device(device)
-    try:
-        checkpoint = torch.load(str(checkpoint_path), map_location=target_device, weights_only=False)
-    except TypeError:  # compatibility with older PyTorch versions
-        checkpoint = torch.load(str(checkpoint_path), map_location=target_device)
+    checkpoint = torch.load(str(checkpoint_path), map_location=target_device, weights_only=True)
 
     required = {"model_state_dict", "config", "classes"}
     missing = required.difference(checkpoint)

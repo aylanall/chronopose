@@ -1,0 +1,52 @@
+name: dependency-audit
+on:
+  pull_request:
+    paths: ["requirements*.txt", "Dockerfile", ".github/workflows/dependency-audit.yml"]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+      - run: |
+          python -m venv "$RUNNER_TEMP/auditor"
+          "$RUNNER_TEMP/auditor/bin/python" -m pip install pip-audit==2.10.1
+          docker build -t chronopose:audit .
+          docker run --rm --entrypoint python chronopose:audit -m pip freeze --all > installed.txt
+      - name: Audit exact runtime Python versions
+        run: |
+          "$RUNNER_TEMP/auditor/bin/pip-audit" --no-deps -r installed.txt --format json --output audit.json
+      - name: Summarize findings without suppressing audit failures
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          if Path("audit.json").exists():
+              for package in json.loads(Path("audit.json").read_text())["dependencies"]:
+                  if package.get("skip_reason"):
+                      print("SKIPPED", package["name"], package["skip_reason"])
+                  for finding in package.get("vulns", []):
+                      print(package["name"], package["version"], finding["id"], finding["fix_versions"])
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: |
+            installed.txt
+            audit.json
+          if-no-files-found: warn
+          retention-days: 7

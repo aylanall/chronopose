@@ -5,8 +5,10 @@ ARG VISION=0
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 COPY requirements.txt requirements-vision.txt ./
-RUN pip install --no-cache-dir -r requirements.txt \
- && if [ "$VISION" = "1" ]; then pip install --no-cache-dir -r requirements-vision.txt; fi
+# Fixed build-tool versions: the dependency audit flagged the base image's older copies.
+RUN python -m pip install --no-cache-dir --upgrade pip==26.2.2 setuptools==84.2.1 \
+ && python -m pip install --no-cache-dir -r requirements.txt \
+ && if [ "$VISION" = "1" ]; then python -m pip install --no-cache-dir -r requirements-vision.txt; fi
 COPY src ./src
 COPY config ./config
 COPY web ./web

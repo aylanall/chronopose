@@ -668,6 +668,146 @@
           "placement": "bottom"
         }
       }
+    },
+    {
+      "id": 18,
+      "title": "Observed scrape availability",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chronopose-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "chronopose:scrape_availability:ratio30d",
+          "legendFormat": "__auto",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "title": "Availability budget remaining",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 52,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chronopose-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "chronopose:scrape_budget_remaining:ratio30d",
+          "legendFormat": "__auto",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "title": "HTTP non-5xx ratio",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chronopose-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "chronopose:http_success:ratio30d",
+          "legendFormat": "__auto",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "title": "30-day monitoring coverage",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 60,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "chronopose-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "chronopose:scrape_samples:count30d / 259200",
+          "legendFormat": "__auto",
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     }
   ]
 }

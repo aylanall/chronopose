@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from opentelemetry.trace import Status, StatusCode
 
 from src.api.hub import Hub
+from src.api.security import OperatorBoundary, settings
 from src.health import StorageProbe, component_health
 from src.metrics import render_metrics
 from src.telemetry import operation, record_http_status
@@ -79,6 +80,8 @@ def create_app(ctx: Context) -> FastAPI:
             ctx.storage_probe.stop()
 
     app = FastAPI(title="chronopose", version="0.1.0", lifespan=lifespan)
+    security = settings()
+    app.add_middleware(OperatorBoundary, **security)
 
     @app.middleware("http")
     async def observe_request(request: Request, call_next):
@@ -113,7 +116,9 @@ def create_app(ctx: Context) -> FastAPI:
     @app.get("/health/ready")
     async def readiness():
         result = component_health(ctx)
-        return JSONResponse(result, status_code=200 if result["ok"] else 503)
+        # With operator authentication enabled, anonymous probes expose no device IDs.
+        public = {k: result[k] for k in ("ok", "status")} if security["password"] else result
+        return JSONResponse(public, status_code=200 if result["ok"] else 503)
 
     @app.get("/health/components")
     async def components():

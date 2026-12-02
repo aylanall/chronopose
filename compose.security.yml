@@ -1,0 +1,10 @@
+# Optional security profile. Requires Docker Compose supporting !override.
+# For non-local access use a TLS reverse proxy and network ACLs.
+services:
+  app:
+    environment:
+      CHRONOPOSE_OPERATOR_PASSWORD: "${CHRONOPOSE_OPERATOR_PASSWORD:?Set a strong operator password}"
+      CHRONOPOSE_ALLOWED_ORIGINS: "${CHRONOPOSE_ALLOWED_ORIGINS:-}"
+      CHRONOPOSE_MAX_STREAMS: "${CHRONOPOSE_MAX_STREAMS:-8}"
+    ports: !override
+      - "127.0.0.1:8000:8000"

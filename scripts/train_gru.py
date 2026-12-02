@@ -19,6 +19,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 
+from scripts.experiment_manifest import build_manifest, git_state
 from src.contracts import ACTIONS
 from src.models.gru import SkeletonGRU, classification_metrics
 
@@ -71,7 +72,11 @@ def main() -> int:
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     parser.add_argument("--seed", type=int, default=20261130)
+    parser.add_argument("--manifest", type=Path, help="write a new experiment manifest")
     args = parser.parse_args()
+    if args.manifest and args.manifest.exists():
+        parser.error("manifest already exists; choose a new experiment path")
+    source_state = git_state()
 
     if args.epochs < 1 or args.patience < 1 or args.batch_size < 1:
         parser.error("epochs, patience and batch-size must be positive")
@@ -209,7 +214,7 @@ def main() -> int:
                 break
 
     # Reload best checkpoint and produce final, reproducible validation report.
-    saved = torch.load(args.out, map_location=device, weights_only=False)
+    saved = torch.load(args.out, map_location=device, weights_only=True)
     model.load_state_dict(saved["model_state_dict"])
     final_val_loss, final_pred = _evaluate(model, x_val_t, y_val_t, loss_fn, device)
     final_metrics = classification_metrics(y_val, final_pred, classes)
@@ -232,6 +237,13 @@ def main() -> int:
         **final_metrics,
     }
     args.metrics.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.manifest:
+        manifest = build_manifest(args.out, data_path, args.metrics, seed=args.seed, origin="synthetic",
+                                  model_kind="SkeletonGRU", config={"training": training_config, "model": config},
+                                  source=source_state)
+        args.manifest.parent.mkdir(parents=True, exist_ok=True)
+        with args.manifest.open("x", encoding="utf-8") as stream:
+            json.dump(manifest, stream, indent=2, allow_nan=False)
 
     # Project process requires local MLflow tracking for model experiments.
     try:
@@ -269,6 +281,8 @@ def main() -> int:
             mlflow.log_metrics(metrics_to_log)
             mlflow.log_artifact(str(args.metrics), artifact_path="reports")
             mlflow.log_artifact(str(args.out), artifact_path="models")
+            if args.manifest:
+                mlflow.log_artifact(str(args.manifest), artifact_path="reports")
             print(f"MLflow experiment: chronopose-gru; Run ID: {run.info.run_id}")
 
     print("\nFinal validation report:")

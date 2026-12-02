@@ -1,0 +1,23 @@
+# Lab targets: availability 99.5%, HTTP success 99.0%. No data is unknown.
+groups:
+  - name: chronopose-slo
+    interval: 30s
+    rules:
+      - record: chronopose:scrape_availability:ratio30d
+        expr: avg_over_time(up{job="chronopose"}[30d])
+      - record: chronopose:scrape_budget_remaining:ratio30d
+        expr: 1 - (1 - chronopose:scrape_availability:ratio30d) / 0.005
+      - record: chronopose:readiness:ratio30d
+        expr: avg_over_time(chronopose_ready[30d])
+      - record: chronopose:http_success:ratio30d
+        expr: 1 - (sum(increase(chronopose_http_responses_total{status_class="5xx"}[30d])) / sum(increase(chronopose_http_responses_total[30d])))
+      - record: chronopose:http_error_budget_remaining:ratio30d
+        expr: 1 - (1 - chronopose:http_success:ratio30d) / 0.01
+      - record: chronopose:scrape_samples:count30d
+        expr: count_over_time(up{job="chronopose"}[30d])
+      - alert: ChronoposeSLOFastBurn
+        expr: (1 - avg_over_time(up{job="chronopose"}[5m])) / 0.005 > 14.4 and (1 - avg_over_time(up{job="chronopose"}[1h])) / 0.005 > 14.4
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Availability error budget burning rapidly

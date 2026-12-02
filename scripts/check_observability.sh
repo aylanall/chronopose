@@ -61,6 +61,17 @@ echo "Monitoring, dashboard and linked outbox trace verified"
 "${compose[@]}" run --rm --no-deps backup create --source /app/data/event-journal.db --directory /backups
 "${compose[@]}" exec -T backup python -c 'from pathlib import Path; import sys,sqlite3; from src.backup import restore; candidates=list(Path("/backups").glob("journal-*/manifest.json")); bundle=max(candidates,key=lambda p:p.stat().st_mtime).parent; restore(bundle,"/tmp/recovery-test.db"); db=sqlite3.connect("/tmp/recovery-test.db"); assert db.execute("SELECT id FROM journal_events WHERE id=?",(sys.argv[1],)).fetchone(); assert db.execute("SELECT traceparent FROM journal_trace WHERE event_id=?",(sys.argv[1],)).fetchone(); assert db.execute("SELECT COUNT(*) FROM journal_delivery WHERE event_id=?",(sys.argv[1],)).fetchone()[0]==2' "$id"
 echo "Online backup and independent restore verified"
+# Exporter loss must not prevent new accepted events. Use a distinct event ID.
+"${compose[@]}" stop jaeger
+before_collector_outage="$(event_id)"
+new_event() {
+  local latest
+  latest="$(event_id)" || return 1
+  [[ -n "$latest" && "$latest" != "$before_collector_outage" ]] && event_available "$latest"
+}
+wait_for 90 new_event
+"${compose[@]}" up -d jaeger
+echo "Collector outage: event journal remained operational"
 # Stop the app independently; Prometheus must detect outage in less than 5 min.
 start=$SECONDS
 "${compose[@]}" stop app

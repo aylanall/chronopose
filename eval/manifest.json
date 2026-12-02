@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scope": "synthetic event engine regression only",
+  "recordings": {
+    "fall_no_imu.jsonl": "737118e9be7978550718421241756980cd50c7f62ced15d23d7033fd57a1989e",
+    "fall_with_imu.jsonl": "2b500681099f2376b5e6035bff5970979306c2db9ad469c40993ff4e7e87e169",
+    "sit_down.jsonl": "df030b11f9d9b058063e7ae8087048d855f2f6f4045616d0beb4ce6dee2035bd",
+    "two_falls.jsonl": "5360b2b9c3029dcad3d87b5613de6174bba1da23d962040db13c3c326ce59828",
+    "walk_only.jsonl": "228bff5790be0b6b38a4f0de58283a8ce966ae5b20c6706a8e20b496530acd68"
+  }
+}

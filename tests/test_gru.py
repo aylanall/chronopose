@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 import torch
 
-from src.models.gru import SkeletonGRU, classification_metrics, predict_sequence
+from src.models.gru import SkeletonGRU, classification_metrics, load_gru_checkpoint, predict_sequence
 
 
 def test_gru_returns_four_logits_per_sequence():
@@ -38,3 +38,13 @@ def test_macro_f1_and_confusion_matrix():
     assert result["accuracy"] == pytest.approx(0.75)
     assert result["macro_f1"] == pytest.approx((2 / 3 + 0.8) / 2)
     assert result["confusion_matrix"] == [[1, 1], [0, 2]]
+
+
+def test_weights_only_checkpoint_roundtrip(tmp_path):
+    model = SkeletonGRU()
+    path = tmp_path / "model.pt"
+    torch.save({"model_state_dict": model.state_dict(), "config": {},
+                "classes": ["stand", "walk", "fall", "lie"]}, path)
+    restored, checkpoint = load_gru_checkpoint(path)
+    assert checkpoint["classes"] == ["stand", "walk", "fall", "lie"]
+    assert all(torch.equal(value, restored.state_dict()[key]) for key, value in model.state_dict().items())

@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from scripts.benchmark_integrity import validate_dataset
 from src.replay import load, run
 
 RECORDINGS = ROOT / "eval" / "recordings"
@@ -26,6 +27,9 @@ LATENCY_SLACK_S = 0.5
 
 
 def measure() -> tuple[dict, list[dict]]:
+    scope = validate_dataset(RECORDINGS, RECORDINGS.parent / "manifest.json")
+    if scope["real"]:
+        raise ValueError("real recordings require a separate benchmark cohort and baseline")
     rows, falls, found, false_alarms, lat = [], 0, 0, 0, []
     for path in sorted(RECORDINGS.glob("*.jsonl")):
         rec = load(path)
@@ -50,6 +54,9 @@ def measure() -> tuple[dict, list[dict]]:
 
 def check(m: dict, base: dict) -> list[str]:
     errors = []
+    for key in ("recordings", "falls"):
+        if key in base and m.get(key, 0) < base[key]:
+            errors.append(f"benchmark coverage decreased: {key}")
     if m["recall"] < base["recall"]:
         errors.append(f"полнота упала: {m['recall']} < {base['recall']}")
     if m["false_alarms"] > base["false_alarms"]:
@@ -79,7 +86,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     base = json.loads(BASELINE.read_text(encoding="utf-8"))
     errors = check(m, base)
-    report = (f"## Качество на наборе eval\n\n{table(rows)}\n\n"
+    scope = validate_dataset(RECORDINGS, RECORDINGS.parent / "manifest.json")
+    report = (f"## Event Gate — не оценка CV/ML по исходным кадрам\n\n"
+              f"Синтетических записей: {scope['synthetic']}; реальных: {scope['real']}.\n\n{table(rows)}\n\n"
               f"Полнота **{m['recall']}** (база {base['recall']}) · ложных тревог **{m['false_alarms']}** "
               f"(база {base['false_alarms']}) · задержка макс. **{m['latency_max_s']} с** (KPI ≤ {KPI_LATENCY_S} с)\n\n"
               + ("\n".join(f"- ❌ {e}" for e in errors) if errors else "✅ Не хуже базы\n"))

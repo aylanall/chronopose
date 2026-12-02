@@ -22,7 +22,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -54,13 +54,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-bundle
           path: dist
       - name: Проверить контрольную сумму
         run: cd dist && sha256sum --check SHA256SUMS
+      - name: Sign release artifact provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/chronopose-image.tar.gz, dist/SBOM.spdx.json
+      - name: Attest image SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/chronopose-image.tar.gz
+          sbom-path: dist/SBOM.spdx.json
       - name: Опубликовать GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,6 +83,6 @@ jobs:
             flags+=(--prerelease)
           fi
           gh release create "$GITHUB_REF_NAME" \
-            dist/chronopose-image.tar.gz dist/SHA256SUMS \
+            dist/chronopose-image.tar.gz dist/SHA256SUMS dist/SBOM.spdx.json \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "$GITHUB_REF_NAME" "${flags[@]}"

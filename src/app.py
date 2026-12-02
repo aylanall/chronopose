@@ -56,7 +56,7 @@ class CameraRunner:
 
     def info(self) -> dict:
         last = self.pipeline.last_obs.get(self.id)
-        return {"id": self.id, "source": "synthetic" if self.synthetic else self.source,
+        return {"id": self.id, "source": "synthetic" if self.synthetic else "configured",
                 "connected": self.connected, "fps": round(self.fps, 1),
                 "people": len(last.people) if last else 0}
 
@@ -220,6 +220,8 @@ def main(argv=None) -> None:
     identity = IdentityManager(topology) if a.reid_weights else None
     configure_logging()
     configure_tracing()
+    if not os.environ.get("CHRONOPOSE_OPERATOR_PASSWORD"):
+        logging.getLogger(__name__).warning("operator authentication disabled: trusted lab network only")
 
     bus = MqttBus(a.mqtt, client_id="chronopose-server") if a.mqtt else InMemoryBus()
     imu = ImuReceiver(bus)
