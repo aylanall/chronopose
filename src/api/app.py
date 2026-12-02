@@ -14,29 +14,20 @@ WS   /ws/events                живые оповещения
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+
+from src.api.hub import Hub
+from src.health import StorageProbe, component_health
+from src.metrics import render_metrics
 
 WEB = Path(__file__).resolve().parents[2] / "web"
-
-
-class Hub:
-    """Рассылка оповещений в открытые WebSocket. publish можно звать из любого потока."""
-
-    def __init__(self) -> None:
-        self.queues: Set[asyncio.Queue] = set()
-        self.loop: Optional[asyncio.AbstractEventLoop] = None
-
-    def publish(self, message: dict) -> None:
-        if self.loop is None:
-            return
-        for q in list(self.queues):
-            self.loop.call_soon_threadsafe(q.put_nowait, message)
 
 
 class Context:
@@ -47,7 +38,9 @@ class Context:
         self.cameras: Dict[str, object] = {}      # id → CameraRunner
         self.actuators: Dict[str, dict] = {}
         self.hub = Hub()
-        self.started = time.time()
+        self.storage_probe = StorageProbe(store)
+        self._actuator_lock = threading.Lock()
+        self.started = time.monotonic()
         pipeline.listeners.append(lambda alert: self.hub.publish({"type": "alert", "alert": alert.model_dump()}))
         if bus is not None:
             bus.subscribe("cps/actuators/+/status", self._actuator)
@@ -55,19 +48,31 @@ class Context:
 
     def _actuator(self, topic: str, payload: dict) -> None:
         dev, kind = topic.split("/")[2], topic.split("/")[3]
-        a = self.actuators.setdefault(dev, {"device_id": dev})
-        value = payload.get("raw", payload)
-        a["last_" + kind] = value
-        a["last_seen"] = time.time()
-        if kind == "status":
-            a["online"] = value == "online"
+        with self._actuator_lock:
+            if dev not in self.actuators and len(self.actuators) >= 64:
+                return
+            a = self.actuators.setdefault(dev, {"device_id": dev})
+            value = payload.get("raw", payload)
+            a["last_" + kind] = value
+            a["last_seen"] = time.time()
+            if kind == "status":
+                a["online"] = value == "online"
+
+    def actuator_snapshot(self):
+        with self._actuator_lock:
+            return [dict(a) for a in self.actuators.values()]
 
 
 def create_app(ctx: Context) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        ctx.hub.loop = asyncio.get_running_loop()  # рассылка в WebSocket из потоков камеры
-        yield
+        ctx.hub.bind(asyncio.get_running_loop())
+        ctx.storage_probe.start()
+        try:
+            yield
+        finally:
+            ctx.hub.unbind()
+            ctx.storage_probe.stop()
 
     app = FastAPI(title="chronopose", version="0.1.0", lifespan=lifespan)
 
@@ -75,9 +80,24 @@ def create_app(ctx: Context) -> FastAPI:
     def index():
         return FileResponse(WEB / "index.html")
 
-    @app.get("/api/health")
-    def health():
-        return {"ok": True, "uptime_s": round(time.time() - ctx.started, 1)}
+    @app.get("/api/health")  # обратная совместимость: это liveness
+    @app.get("/health/live")
+    async def health():
+        return {"ok": True, "uptime_s": round(time.monotonic() - ctx.started, 1)}
+
+    @app.get("/health/ready")
+    async def readiness():
+        result = component_health(ctx)
+        return JSONResponse(result, status_code=200 if result["ok"] else 503)
+
+    @app.get("/health/components")
+    async def components():
+        return component_health(ctx)
+
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics():
+        data = render_metrics(component_health(ctx), time.monotonic() - ctx.started)
+        return Response(data, media_type="text/plain; version=0.0.4; charset=utf-8")
 
     def camera(cam_id: str):
         cam = ctx.cameras.get(cam_id)
@@ -119,7 +139,7 @@ def create_app(ctx: Context) -> FastAPI:
     def events(limit: int = 50):
         if ctx.store is not None:
             return ctx.store.list(min(max(limit, 1), 500))
-        return [a.model_dump() for a in reversed(ctx.pipeline.alerts[-limit:])]
+        return [a.model_dump() for a in reversed(ctx.pipeline.recent_alerts(min(max(limit, 1), 500)))]
 
     @app.get("/api/events/{event_id}")
     def event(event_id: str):
@@ -131,37 +151,53 @@ def create_app(ctx: Context) -> FastAPI:
     @app.get("/api/sensors")
     def sensors():
         return {"imu": list(ctx.imu.status().values()) if ctx.imu is not None else [],
-                "actuators": list(ctx.actuators.values())}
+                "actuators": ctx.actuator_snapshot()}
 
     @app.websocket("/ws/events")
     async def ws_events(ws: WebSocket):
-        await ws.accept()
-        q: asyncio.Queue = asyncio.Queue()
-        ctx.hub.loop = asyncio.get_running_loop()
-        ctx.hub.queues.add(q)
+        ctx.hub.bind(asyncio.get_running_loop())
+        q = ctx.hub.subscribe()
+        if q is None:
+            await ws.close(code=1013)
+            return
         tasks = []
+        slow = False
 
         async def send_alerts():
             while True:
-                await ws.send_json(await q.get())
+                message = await q.get()
+                q.task_done()
+                if message is None:
+                    return True
+                await asyncio.wait_for(ws.send_json(message), timeout=5)
 
         async def wait_disconnect():
             while True:
                 if (await ws.receive())["type"] == "websocket.disconnect":
-                    return
+                    return False
 
         try:
-            await ws.send_json({"type": "hello", "recent": [a.model_dump() for a in ctx.pipeline.alerts[-10:]]})
+            await ws.accept()
+            hello = {"type": "hello", "recent": [a.model_dump() for a in ctx.pipeline.recent_alerts()]}
+            await asyncio.wait_for(ws.send_json(hello), timeout=5)
             tasks = [asyncio.create_task(send_alerts()), asyncio.create_task(wait_disconnect())]
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
-                task.result()
+                slow = task.result() or slow
+        except asyncio.TimeoutError:
+            ctx.hub.record_timeout()
+            slow = True
         except WebSocketDisconnect:
             pass
         finally:
-            ctx.hub.queues.discard(q)
+            ctx.hub.discard(q)
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            if slow:
+                try:
+                    await asyncio.wait_for(ws.close(code=1013), timeout=1)
+                except (RuntimeError, WebSocketDisconnect, asyncio.TimeoutError):
+                    pass
 
     return app

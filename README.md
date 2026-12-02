@@ -18,6 +18,7 @@ python -m src.app --synthetic          # пульт на http://localhost:8000, 
 ```
 
 Реальная система с телефонами и ESP32 — [docs/run.md](docs/run.md).
+Диагностика, readiness, метрики и лимиты — [docs/observability.md](docs/observability.md).
 
 ## Как работать в команде
 

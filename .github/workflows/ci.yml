@@ -48,7 +48,12 @@ jobs:
       - name: Образ запускается и отвечает
         run: |
           docker run -d --name app -p 8000:8000 chronopose:ci
-          for i in $(seq 1 30); do curl -sf http://localhost:8000/api/health && exit 0; sleep 1; done
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8000/health/live && curl -sf http://localhost:8000/health/ready; then
+              curl -sf http://localhost:8000/metrics | grep -q "^chronopose_ready 1$" && exit 0
+            fi
+            sleep 1
+          done
           docker logs app; exit 1
 
       - name: Упаковать проверенный образ

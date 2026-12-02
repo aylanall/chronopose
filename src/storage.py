@@ -39,6 +39,11 @@ class Store:
             if self.ph == "?":
                 self.conn.commit()
 
+    def ping(self) -> bool:
+        """Активная проверка БД; вызывается только из фонового диагностического потока."""
+        with self._lock:
+            return self.conn.execute("SELECT 1").fetchone()[0] == 1
+
     def add(self, ev: Event, alert: Alert) -> None:
         imu = None if ev.imu_confirmed is None else str(ev.imu_confirmed).lower()
         row = [ev.id, ev.kind, ev.person, ev.camera_id, ev.zone, ev.t_start, ev.t_confirmed, ev.confidence,

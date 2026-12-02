@@ -43,6 +43,7 @@ class CameraRunner:
         self.shared_floor = shared_floor
         self.preview = None if synthetic else PrivatePreview()
         self.jpeg: Optional[bytes] = None
+        self.last_frame_at: Optional[float] = None
         self.fps = 0.0
         self.connected = False
         self.cycle_start = time.time()
@@ -69,6 +70,7 @@ class CameraRunner:
         ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
         if ok:
             self.jpeg = buf.tobytes()
+            self.last_frame_at = time.monotonic()
 
     def _run(self) -> None:
         try:
@@ -216,7 +218,7 @@ def main(argv=None) -> None:
     imu = ImuReceiver(bus)
     store = Store(a.db)
     pipe = Pipeline(bus=bus, store=store, imu=imu, devices={a.device: a.camera_id},
-                    classifier=load_classifier(a.classifier), zones={a.camera_id: a.zone})
+                    classifier=load_classifier(a.classifier), zones={a.camera_id: a.zone}, async_delivery=True)
     ctx = Context(pipe, store, imu, bus)
     for name, source in sources.items():
         ctx.cameras[name] = CameraRunner(name, pipe, source, synthetic=a.synthetic, model=a.model,
@@ -233,21 +235,22 @@ def main(argv=None) -> None:
     finally:
         for camera in ctx.cameras.values():
             camera.stop()
+        if pipe.close():
+            bus.close()
 
 
 def _simulate_phone(bus, device: str, cam: CameraRunner) -> None:
     """Синхронизирует телеметрию IMU с каждым циклом синтетической камеры."""
     from src.iot.simulator import samples
 
-    while True:
+    while not cam._stop.is_set():
         start = cam.cycle_start
         for s in samples(device, t0=start, duration=cam.scene_period, fall_at=6.3):
-            if cam.cycle_start != start:
+            if cam.cycle_start != start or cam._stop.wait(max(0.0, s.t_server - time.time())):
                 break
-            time.sleep(max(0.0, s.t_server - time.time()))
             bus.publish(f"cps/imu/{device}/telemetry", s.model_dump())
-        while cam.cycle_start == start:
-            time.sleep(0.05)
+        while cam.cycle_start == start and not cam._stop.wait(0.05):
+            pass
 
 
 if __name__ == "__main__":

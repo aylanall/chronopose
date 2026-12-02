@@ -54,7 +54,7 @@ class SkeletonBuffer:
 
     def __init__(self, keep_s: float = 4.0) -> None:
         self.keep_s = keep_s
-        self.frames: Deque[Frame] = deque()
+        self.frames: Deque[Frame] = deque(maxlen=512)
 
     def add(self, t: float, p: PersonPose) -> None:
         self.frames.append(Frame(t, mask_missing(p.keypoints), p.bbox))

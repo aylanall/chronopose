@@ -16,6 +16,8 @@ from src.contracts import ImuSample
 
 IMPACT_MS2 = 12.0      # отклонение модуля ускорения, м/с² (~1,2 g сверх обычного)
 OFFLINE_AFTER_S = 2.0  # нет данных дольше — датчик считается отключённым
+MAX_DEVICES = 64
+MAX_SAMPLES_PER_DEVICE = 2048
 
 
 class ImuReceiver:
@@ -27,6 +29,7 @@ class ImuReceiver:
         self.count: Dict[str, int] = {}
         self.errors: Dict[str, str] = {}
         self._lock = threading.Lock()
+        self.rejected = 0
         if bus is not None:
             bus.subscribe("cps/imu/+/telemetry", self.on_telemetry)
             bus.subscribe("cps/imu/+/status", self.on_status)
@@ -35,21 +38,41 @@ class ImuReceiver:
         try:
             s = ImuSample.model_validate(payload)
         except ValueError:
+            with self._lock:
+                self.rejected += 1
+            return
+        if topic.split("/")[2] != s.device_id:
+            with self._lock:
+                self.rejected += 1
             return
         self.add(s)
 
     def on_status(self, topic: str, payload: dict) -> None:
         device = topic.split("/")[2]
         with self._lock:
+            if not self._admit(device):
+                return
             if payload.get("ok") is False:
                 self.errors[device] = str(payload.get("error", "ошибка"))
             else:
                 self.errors.pop(device, None)
 
+    def _admit(self, device: str) -> bool:
+        known = self.samples.keys() | self.errors.keys()
+        if device not in known and len(known) >= MAX_DEVICES:
+            self.rejected += 1
+            return False
+        return True
+
     def add(self, s: ImuSample) -> None:
         mag = math.sqrt(sum(v * v for v in s.acc))
         with self._lock:
-            q = self.samples.setdefault(s.device_id, deque())
+            if not math.isfinite(mag) or not math.isfinite(s.t_server):
+                self.rejected += 1
+                return
+            if not self._admit(s.device_id):
+                return
+            q = self.samples.setdefault(s.device_id, deque(maxlen=MAX_SAMPLES_PER_DEVICE))
             q.append((s.t_server, mag))
             while q and s.t_server - q[0][0] > self.keep_s:
                 q.popleft()

@@ -4,8 +4,9 @@
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Deque, Optional
 
 from src.contracts import Event
 
@@ -19,7 +20,7 @@ class FallEngine:
     _hits: int = 0
     _calm: int = 0
     _start: float = 0.0
-    events: List[Event] = field(default_factory=list)
+    events: Deque[Event] = field(default_factory=lambda: deque(maxlen=128))
 
     def step(self, t: float, p_fall: float, imu_peak: Optional[bool], person: str = "P-001",
              camera_id: str = "cam_01", zone: str = "A") -> Optional[Event]:
