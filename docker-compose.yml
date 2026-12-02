@@ -33,11 +33,15 @@ services:
       MQTT_USER: server
       MQTT_PASSWORD: ${MQTT_PASSWORD:?задайте в .env}
       APP_ARGS: ${APP_ARGS:---synthetic --mqtt mqtt --simulate-imu}
+      EVENT_JOURNAL: /app/data/event-journal.db
+    volumes:
+      - app-data:/app/data
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_started }
       mqtt: { condition: service_started }
     restart: unless-stopped
 
 volumes:
   mqtt-data:
   db-data:
+  app-data:

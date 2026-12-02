@@ -55,6 +55,9 @@ class InMemoryBus:
         with self._lock:
             return {"mode": "memory", "connected": True, "handler_errors": self.handler_errors}
 
+    def publish_confirmed(self, topic: str, payload: dict) -> None:
+        self.publish(topic, payload)
+
     def close(self) -> None:
         pass
 
@@ -128,6 +131,22 @@ class MqttBus:
         with self._lock:
             return {"mode": "mqtt", "connected": self.client.is_connected(),
                     "handler_errors": self.handler_errors, "publish_errors": self.publish_errors}
+
+    def publish_confirmed(self, topic: str, payload: dict, timeout: float = 5) -> None:
+        """QoS 1: успех означает PUBACK брокера, не подтверждение ESP32."""
+        try:
+            if not self.client.is_connected():
+                raise RuntimeError("MQTT disconnected")
+            info = self.client.publish(topic, json.dumps(payload, ensure_ascii=False), qos=1)
+            if info.rc != 0:
+                raise RuntimeError(f"MQTT publish rejected: rc={info.rc}")
+            info.wait_for_publish(timeout=timeout)
+            if not info.is_published():
+                raise TimeoutError("MQTT PUBACK timeout")
+        except Exception:
+            with self._lock:
+                self.publish_errors += 1
+            raise
 
     def close(self) -> None:
         self.client.loop_stop()

@@ -22,6 +22,8 @@ def render_metrics(report, uptime):
         gauge(component + "_configured", "Configured sources", len(c[component]))
         gauge(component + "_healthy", "Healthy sources", sum(x["status"] == "healthy" for x in c[component].values()))
     gauge("storage_healthy", "Storage probe succeeded recently", int(c["storage"]["status"] == "healthy"))
+    if c["journal"]["status"] != "not_configured":
+        gauge("journal_healthy", "Durable event journal is available", int(c["journal"]["status"] == "healthy"))
     if c["bus"]["connected"] is not None:
         gauge("bus_connected", "Configured message bus is connected", int(c["bus"]["connected"]))
     for key in ("accepted", "delivered", "failed", "rejected", "queue_depth", "capacity"):
@@ -29,6 +31,9 @@ def render_metrics(report, uptime):
         suffix = "_total" if kind == "counter" else ""
         metric("chronopose_delivery_" + key + suffix, kind, "Delivery sink " + key,
                [(f'{{sink="{sink}"}}', values[key]) for sink, values in sorted(c["delivery"].items())])
+    metric("chronopose_outbox_oldest_pending_seconds", "gauge", "Age of oldest pending delivery",
+           [(f'{{sink="{sink}"}}', values["oldest_pending_s"])
+            for sink, values in sorted(c["delivery"].items()) if "oldest_pending_s" in values])
     metric("chronopose_processing_errors_total", "counter", "Pipeline component failures",
            [(f'{{component="{name}"}}', value) for name, value in sorted(c["processing"]["errors"].items())])
     for key in ("clients", "max_clients", "pending", "ingress_capacity", "client_capacity"):

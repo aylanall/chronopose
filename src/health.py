@@ -69,6 +69,7 @@ def component_health(ctx, now=None):
         cameras[name] = {"status": "healthy" if fresh else "unavailable",
                          "frame_age_s": None if age is None else round(age, 2)}
     storage = ctx.storage_probe.snapshot()
+    journal = ctx.pipeline.journal_status()
     try:
         bus = ctx.bus.health() if ctx.bus is not None else {"mode": "none", "connected": None}
     except Exception:
@@ -94,6 +95,7 @@ def component_health(ctx, now=None):
     ready = any(c["status"] == "healthy" for c in cameras.values())
     ready = ready and storage["status"] in ("healthy", "not_configured")
     ready = ready and bus["status"] in ("healthy", "not_configured")
+    ready = ready and journal["status"] in ("healthy", "not_configured")
     degraded = (any(c["status"] != "healthy" for c in cameras.values())
                 or any(d["status"] != "healthy" for d in imu.values())
                 or any(d["status"] != "healthy" for d in delivery.values())
@@ -101,7 +103,7 @@ def component_health(ctx, now=None):
                 or any(a["status"] != "healthy" for a in actuators.values()))
     status = "unavailable" if not ready else "degraded" if degraded else "healthy"
     return {"ok": ready, "status": status, "components": {
-        "cameras": cameras, "storage": storage, "bus": bus, "imu": imu,
+        "cameras": cameras, "storage": storage, "journal": journal, "bus": bus, "imu": imu,
         "actuators": actuators, "delivery": delivery, "processing": processing,
         "websocket": ctx.hub.snapshot(),
     }}

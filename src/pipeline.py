@@ -19,6 +19,7 @@ from src.fusion.late import fuse
 from src.fusion.sync import WindowSync
 from src.models.classifier import Classifier, RuleClassifier
 from src.models.preprocess import SkeletonBuffer, features
+from src.outbox import DurableSink
 from src.reliability import DeliverySink
 
 log = logging.getLogger("pipeline")
@@ -42,10 +43,12 @@ class Pipeline:
                  classifier: Optional[Classifier] = None, zones: Optional[Dict[str, str]] = None,
                  window_s: float = 2.0, hop_s: float = 0.5, forget_s: float = 5.0,
                  async_delivery: bool = False, delivery_capacity: int = 256,
-                 history_capacity: int = 512) -> None:
+                 history_capacity: int = 512, journal=None) -> None:
         if delivery_capacity < 1 or history_capacity < 1:
             raise ValueError("capacities must be positive")
         self.bus, self.store = bus, store
+        self.journal = journal
+        self._durability_failed = threading.Event()
         self.classifier = classifier or RuleClassifier()
         self.sync = WindowSync(imu, devices or {})
         self.zones = zones or {}
@@ -65,13 +68,33 @@ class Pipeline:
             handlers["storage"] = store.add
         if bus is not None:
             handlers["bus"] = lambda ev, alert: bus.publish("cps/alerts", alert.model_dump())
+        self._durable_sinks = {}
+        if journal is not None:
+            if not async_delivery:
+                raise ValueError("durable journal requires asynchronous delivery")
+            self.alerts.extend(journal.recent_alerts(history_capacity))
+            if bus is not None:
+                handlers["bus"] = lambda ev, alert: bus.publish_confirmed("cps/alerts", alert.model_dump())
+            for name in ("storage", "bus"):
+                if name in handlers:
+                    self._durable_sinks[name] = DurableSink(journal, name, handlers.pop(name))
         self._sinks = {name: DeliverySink(name, handler, threaded=async_delivery, capacity=delivery_capacity)
                        for name, handler in handlers.items()}
 
     def on_observation(self, obs: Observation) -> List[Alert]:
         with self._lock:
+            if self._durability_failed.is_set():
+                raise RuntimeError("event persistence failed; restart after storage repair")
             events = self._on_observation(obs)
             pairs = [(ev, make_alert(ev)) for ev in events]
+            if self.journal is not None and pairs:
+                try:
+                    # Локальный COMMIT предшествует публикации и возврату принятого события.
+                    self.journal.record(pairs, tuple(self._durable_sinks))
+                except Exception:
+                    self._durability_failed.set()
+                    log.critical("event persistence failed; event not accepted", exc_info=True)
+                    raise
             with self._history_lock:
                 self.alerts.extend(alert for _, alert in pairs)
         # Внешние потребители никогда не вызываются под блокировкой треков.
@@ -79,6 +102,9 @@ class Pipeline:
             log.warning("event detected: event_id=%s camera=%s", ev.id, ev.camera_id)
             for sink in self._sinks.values():
                 sink.submit(ev, alert)
+        if pairs:
+            for sink in self._durable_sinks.values():
+                sink.wake()
         return [alert for _, alert in pairs]
 
     def camera_disconnected(self, camera_id: str) -> None:
@@ -167,11 +193,21 @@ class Pipeline:
             return {"status": "degraded" if recent else "healthy", "errors": dict(self._processing_errors)}
 
     def delivery_status(self) -> dict:
-        return {name: sink.snapshot() for name, sink in self._sinks.items()}
+        return {name: sink.snapshot() for name, sink in {**self._sinks, **self._durable_sinks}.items()}
+
+    def journal_status(self) -> dict:
+        if self.journal is None:
+            return {"status": "not_configured"}
+        if self._durability_failed.is_set():
+            return {"status": "unavailable"}
+        return self.journal.health()
 
     def close(self) -> bool:
-        results = [sink.close() for sink in self._sinks.values()]
-        return all(results)
+        results = [sink.close() for sink in (*self._sinks.values(), *self._durable_sinks.values())]
+        stopped = all(results)
+        if stopped and self.journal is not None:
+            self.journal.close()
+        return stopped
 
     def people(self, camera_id: Optional[str] = None) -> List[dict]:
         with self._lock:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import threading
 import time
 from typing import Optional
@@ -19,6 +20,7 @@ from src.bus import InMemoryBus, MqttBus
 from src.contracts import Observation
 from src.iot.receiver import ImuReceiver
 from src.models.classifier import load_classifier
+from src.outbox import EventJournal
 from src.pipeline import Pipeline
 from src.storage import Store
 from src.vision.draw import action_label, draw_overlay
@@ -181,6 +183,8 @@ def main(argv=None) -> None:
     p.add_argument("--classifier", default="rules", choices=["rules", "forest"])
     p.add_argument("--model", default="yolo26n-pose.pt")
     p.add_argument("--db", default=None, help="sqlite:///data/chronopose.db или postgresql://…")
+    p.add_argument("--journal", default=os.environ.get("EVENT_JOURNAL", "data/event-journal.db"),
+                   help="путь к постоянному локальному журналу событий")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
     a = p.parse_args(argv)
@@ -216,9 +220,11 @@ def main(argv=None) -> None:
 
     bus = MqttBus(a.mqtt, client_id="chronopose-server") if a.mqtt else InMemoryBus()
     imu = ImuReceiver(bus)
-    store = Store(a.db)
+    journal = EventJournal(a.journal)
+    store = Store(a.db, lazy=True)
     pipe = Pipeline(bus=bus, store=store, imu=imu, devices={a.device: a.camera_id},
-                    classifier=load_classifier(a.classifier), zones={a.camera_id: a.zone}, async_delivery=True)
+                    classifier=load_classifier(a.classifier), zones={a.camera_id: a.zone}, async_delivery=True,
+                    journal=journal)
     ctx = Context(pipe, store, imu, bus)
     for name, source in sources.items():
         ctx.cameras[name] = CameraRunner(name, pipe, source, synthetic=a.synthetic, model=a.model,

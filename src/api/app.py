@@ -14,6 +14,7 @@ WS   /ws/events                живые оповещения
 from __future__ import annotations
 
 import asyncio
+import logging
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -28,6 +29,7 @@ from src.health import StorageProbe, component_health
 from src.metrics import render_metrics
 
 WEB = Path(__file__).resolve().parents[2] / "web"
+log = logging.getLogger(__name__)
 
 
 class Context:
@@ -137,12 +139,30 @@ def create_app(ctx: Context) -> FastAPI:
 
     @app.get("/api/events")
     def events(limit: int = 50):
+        limit = min(max(limit, 1), 500)
+        if ctx.pipeline.journal is not None:
+            local = ctx.pipeline.journal.list(limit)
+            # Новые события доступны из локального журнала даже при отказе внешней БД.
+            legacy = []
+            if ctx.store is not None and ctx.storage_probe.snapshot()["status"] == "healthy":
+                try:
+                    legacy = ctx.store.list(limit)
+                except Exception:
+                    log.warning("legacy event store unavailable")
+            unique = {row["id"]: row for row in legacy + local}
+            return sorted(unique.values(), key=lambda row: row["t_confirmed"], reverse=True)[:limit]
         if ctx.store is not None:
-            return ctx.store.list(min(max(limit, 1), 500))
-        return [a.model_dump() for a in reversed(ctx.pipeline.recent_alerts(min(max(limit, 1), 500)))]
+            return ctx.store.list(limit)
+        return [a.model_dump() for a in reversed(ctx.pipeline.recent_alerts(limit))]
 
     @app.get("/api/events/{event_id}")
     def event(event_id: str):
+        if ctx.pipeline.journal is not None:
+            local = ctx.pipeline.journal.get(event_id)
+            if local is not None:
+                return local
+            if ctx.store is not None and ctx.storage_probe.snapshot()["status"] != "healthy":
+                raise HTTPException(503, "исторический журнал временно недоступен")
         ev = ctx.store.get(event_id) if ctx.store is not None else None
         if ev is None:
             raise HTTPException(404, "событие не найдено")
