@@ -56,6 +56,10 @@ jobs:
           done
           docker logs app; exit 1
 
+      - name: Observability — dashboards, traces, outage detection and recovery
+        timeout-minutes: 12
+        run: bash scripts/check_observability.sh
+
       - name: Упаковать проверенный образ
         if: inputs.release_bundle == true
         shell: bash

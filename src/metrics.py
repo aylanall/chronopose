@@ -1,4 +1,5 @@
 """Prometheus text exposition: фиксированные имена и только ограниченные метки."""
+from src.telemetry import performance_metrics
 
 
 def render_metrics(report, uptime):
@@ -43,4 +44,4 @@ def render_metrics(report, uptime):
     for key in ("handler_errors", "publish_errors"):
         if key in c["bus"]:
             counter("bus_" + key, "Message bus " + key, c["bus"][key])
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + performance_metrics()

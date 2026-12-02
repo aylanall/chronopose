@@ -1,0 +1,23 @@
+rule_files: [alerts.yml]
+evaluation_interval: 10s
+tests:
+  - interval: 10s
+    input_series:
+      - series: 'up{job="chronopose",instance="app:8000"}'
+        values: '1 0 0 0 0 1 1'
+      - series: 'chronopose_ready{job="chronopose",instance="app:8000"}'
+        values: '1 0 0 0 0 1 1'
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: ChronoposeServiceDown
+        exp_alerts:
+          - exp_labels: {job: chronopose, instance: "app:8000", severity: critical}
+            exp_annotations: {summary: Chronopose scrape unavailable}
+      - eval_time: 60s
+        alertname: ChronoposeServiceDown
+        exp_alerts: []
+      - eval_time: 40s
+        alertname: ChronoposeNotReady
+        exp_alerts:
+          - exp_labels: {job: chronopose, instance: "app:8000", severity: critical}
+            exp_annotations: {summary: Required component is unavailable}

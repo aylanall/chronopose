@@ -21,6 +21,7 @@ from src.models.classifier import Classifier, RuleClassifier
 from src.models.preprocess import SkeletonBuffer, features
 from src.outbox import DurableSink
 from src.reliability import DeliverySink
+from src.telemetry import measured, operation
 
 log = logging.getLogger("pipeline")
 
@@ -81,6 +82,7 @@ class Pipeline:
         self._sinks = {name: DeliverySink(name, handler, threaded=async_delivery, capacity=delivery_capacity)
                        for name, handler in handlers.items()}
 
+    @measured("observation")
     def on_observation(self, obs: Observation) -> List[Alert]:
         with self._lock:
             if self._durability_failed.is_set():
@@ -143,8 +145,9 @@ class Pipeline:
             if f is None or f["coverage"] < 0.6:
                 continue
             try:
-                pred = ActionPrediction(camera_id=cam, track_id=tid, t_start=obs.t - self.window_s, t_end=obs.t,
-                                        probs=self.classifier.predict_proba(f))
+                with operation("classifier"):
+                    pred = ActionPrediction(camera_id=cam, track_id=tid, t_start=obs.t - self.window_s, t_end=obs.t,
+                                            probs=self.classifier.predict_proba(f))
                 st.label, st.probs = pred.label, pred.probs
             except Exception:
                 self._processing_failure("classifier")
@@ -156,7 +159,8 @@ class Pipeline:
             except Exception:
                 self._processing_failure("imu")
                 imu_peak = None
-            fw = fuse(pred, imu_peak)
+            with operation("fusion"):
+                fw = fuse(pred, imu_peak)
             st.fused = fw.model_dump()
             ev = st.engine.step(fw.t_end, fw.p_fall, fw.imu_peak, person=st.person, camera_id=cam,
                                 zone=self.zones.get(cam, "A"))

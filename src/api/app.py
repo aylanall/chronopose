@@ -21,12 +21,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from opentelemetry.trace import Status, StatusCode
 
 from src.api.hub import Hub
 from src.health import StorageProbe, component_health
 from src.metrics import render_metrics
+from src.telemetry import operation, record_http_status
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 log = logging.getLogger(__name__)
@@ -77,6 +79,27 @@ def create_app(ctx: Context) -> FastAPI:
             ctx.storage_probe.stop()
 
     app = FastAPI(title="chronopose", version="0.1.0", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def observe_request(request: Request, call_next):
+        # Метрики не включают собственный scrape; путь с ID никогда не записывается.
+        if request.url.path == "/metrics":
+            return await call_next(request)
+        with operation("http.request") as span:
+            try:
+                response = await call_next(request)
+            except Exception:
+                record_http_status(500)
+                raise
+            record_http_status(response.status_code)
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            span.set_attribute("http.route", route)
+            span.set_attribute("http.request.method", request.method)
+            span.set_attribute("http.response.status_code", response.status_code)
+            if response.status_code >= 500:
+                span.set_status(Status(StatusCode.ERROR))
+                log.warning("HTTP failure: route=%s status=%s", route, response.status_code)
+            return response
 
     @app.get("/", include_in_schema=False)
     def index():

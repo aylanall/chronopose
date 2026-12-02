@@ -1,0 +1,38 @@
+groups:
+  - name: chronopose
+    rules:
+      - alert: ChronoposeServiceDown
+        expr: up{job="chronopose"} == 0 or absent(up{job="chronopose"})
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: Chronopose scrape unavailable
+      - alert: ChronoposeNotReady
+        expr: chronopose_ready == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: Required component is unavailable
+      - alert: ChronoposeDegraded
+        expr: chronopose_degraded == 1
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Chronopose operating with reduced capability
+      - alert: ChronoposeJournalUnavailable
+        expr: chronopose_journal_healthy == 0
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: Durable event journal unavailable
+      - alert: ChronoposeDeliveryDelayed
+        expr: chronopose_outbox_oldest_pending_seconds > 30
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: Pending event delivery exceeds 30 seconds
+      - alert: ChronoposeDeliveryRejected
+        expr: increase(chronopose_delivery_rejected_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Volatile delivery queue rejected an item

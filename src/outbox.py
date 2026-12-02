@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from src.contracts import Alert, Event
+from src.telemetry import measured, operation, trace_parent
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +45,10 @@ class EventJournal:
             CREATE INDEX IF NOT EXISTS delivery_due
                 ON journal_delivery(sink, delivered, due);
             CREATE INDEX IF NOT EXISTS journal_confirmed ON journal_events(confirmed);
+            CREATE TABLE IF NOT EXISTS journal_trace (
+                event_id TEXT PRIMARY KEY REFERENCES journal_events(id),
+                traceparent TEXT NOT NULL
+            );
         """)
         self._refresh()
 
@@ -76,6 +81,7 @@ class EventJournal:
                 "oldest_pending_s": age,
                 "status": "healthy" if healthy and age <= 5 else "degraded"}
 
+    @measured("journal.commit")
     def record(self, pairs, sinks):
         now = time.time()
         with self._lock:
@@ -95,6 +101,12 @@ class EventJournal:
                     ).fetchone()
                     if existing[0] != payload:
                         raise ValueError("event ID collision")
+                    parent = trace_parent()
+                    if parent:
+                        self.conn.execute(
+                            "INSERT INTO journal_trace VALUES (?, ?) ON CONFLICT(event_id) DO NOTHING",
+                            (event.id, parent),
+                        )
                     for sink in sinks:
                         self.conn.execute("""
                             INSERT INTO journal_delivery(event_id,sink,created,due)
@@ -129,6 +141,13 @@ class EventJournal:
             return None
         payload = json.loads(row[0])
         return Event.model_validate(payload["event"]), Alert.model_validate(payload["alert"]), row[1]
+
+    def trace_for(self, event_id):
+        with self._lock:
+            row = self.conn.execute(
+                "SELECT traceparent FROM journal_trace WHERE event_id=?", (event_id,)
+            ).fetchone()
+        return row[0] if row else None
 
     def finish(self, sink, event_id, attempts, *, success):
         with self._lock:
@@ -197,7 +216,14 @@ class DurableSink:
                 if job is not None:
                     event, alert, attempts = job
                     try:
-                        self.handler(event, alert)
+                        if self.name in ("storage", "bus"):
+                            with operation("outbox." + self.name, self.journal.trace_for(event.id)) as span:
+                                span.set_attribute("event.id", event.id)
+                                span.set_attribute("delivery.attempt", attempts + 1)
+                                self.handler(event, alert)
+                                log.info("delivery completed: sink=%s event_id=%s", self.name, event.id)
+                        else:
+                            self.handler(event, alert)
                     except Exception:
                         log.warning("retry delivery: sink=%s event_id=%s", self.name, event.id)
                         self.journal.finish(self.name, event.id, attempts, success=False)

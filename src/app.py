@@ -19,10 +19,12 @@ from src.api.app import Context, create_app
 from src.bus import InMemoryBus, MqttBus
 from src.contracts import Observation
 from src.iot.receiver import ImuReceiver
+from src.logging_config import configure_logging
 from src.models.classifier import load_classifier
 from src.outbox import EventJournal
 from src.pipeline import Pipeline
 from src.storage import Store
+from src.telemetry import configure_tracing, shutdown_tracing
 from src.vision.draw import action_label, draw_overlay
 from src.vision.floor import FloorPlane
 from src.vision.identity import Appearance, IdentityManager, Topology
@@ -216,7 +218,8 @@ def main(argv=None) -> None:
     if topology and any(name not in sources for edge in topology.edges for name in edge):
         p.error("в топологии есть неизвестная камера")
     identity = IdentityManager(topology) if a.reid_weights else None
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    configure_logging()
+    configure_tracing()
 
     bus = MqttBus(a.mqtt, client_id="chronopose-server") if a.mqtt else InMemoryBus()
     imu = ImuReceiver(bus)
@@ -237,12 +240,13 @@ def main(argv=None) -> None:
     import uvicorn
 
     try:
-        uvicorn.run(create_app(ctx), host=a.host, port=a.port, log_level="warning")
+        uvicorn.run(create_app(ctx), host=a.host, port=a.port, log_level="warning", log_config=None, access_log=False)
     finally:
         for camera in ctx.cameras.values():
             camera.stop()
         if pipe.close():
             bus.close()
+        shutdown_tracing()
 
 
 def _simulate_phone(bus, device: str, cam: CameraRunner) -> None:
