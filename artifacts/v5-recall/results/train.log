@@ -1,0 +1,56 @@
+DATA 908 10840 85 1200
+EPOCH 1 loss 0.56733 seconds 2.6
+VAL 1 weight 1.0 real 0.7681 syn 0.7854 fpr 0.0452 fa 33.6
+VAL 1 weight 0.75 real 0.7971 syn 0.7854 fpr 0.0392 fa 30.63
+VAL 1 weight 0.5 real 0.7681 syn 0.7512 fpr 0.0332 fa 30.63
+EPOCH 2 loss 0.47705 seconds 2.3
+VAL 2 weight 1.0 real 0.7971 syn 0.7854 fpr 0.0422 fa 32.4
+VAL 2 weight 0.75 real 0.7971 syn 0.7707 fpr 0.0372 fa 30.63
+VAL 2 weight 0.5 real 0.7971 syn 0.7805 fpr 0.0402 fa 36.75
+EPOCH 3 loss 0.44923 seconds 2.2
+VAL 3 weight 1.0 real 0.8116 syn 0.7902 fpr 0.0402 fa 32.4
+VAL 3 weight 0.75 real 0.8116 syn 0.8244 fpr 0.0492 fa 38.4
+VAL 3 weight 0.5 real 0.7971 syn 0.8293 fpr 0.0492 fa 39.82
+EPOCH 4 loss 0.43673 seconds 2.3
+EPOCH 5 loss 0.42497 seconds 2.4
+EPOCH 6 loss 0.41384 seconds 2.3
+VAL 6 weight 1.0 real 0.8696 syn 0.839 fpr 0.0492 fa 37.2
+VAL 6 weight 0.75 real 0.8261 syn 0.8537 fpr 0.0472 fa 45.94
+VAL 6 weight 0.5 real 0.8261 syn 0.8146 fpr 0.0452 fa 36.75
+EPOCH 7 loss 0.40809 seconds 2.5
+EPOCH 8 loss 0.39832 seconds 2.7
+EPOCH 9 loss 0.38883 seconds 2.4
+VAL 9 weight 1.0 real 0.8116 syn 0.8146 fpr 0.0482 fa 40.8
+VAL 9 weight 0.75 real 0.7826 syn 0.8098 fpr 0.0432 fa 33.0
+VAL 9 weight 0.5 real 0.8116 syn 0.8146 fpr 0.0472 fa 35.4
+EPOCH 10 loss 0.38418 seconds 2.3
+EPOCH 11 loss 0.37513 seconds 2.4
+EPOCH 12 loss 0.3709 seconds 2.3
+VAL 12 weight 1.0 real 0.7826 syn 0.7707 fpr 0.0442 fa 34.2
+VAL 12 weight 0.75 real 0.7536 syn 0.7415 fpr 0.0352 fa 27.6
+VAL 12 weight 0.5 real 0.7681 syn 0.761 fpr 0.0342 fa 27.0
+EPOCH 13 loss 0.36085 seconds 2.3
+EPOCH 14 loss 0.35563 seconds 2.3
+EPOCH 15 loss 0.35583 seconds 2.4
+VAL 15 weight 1.0 real 0.8116 syn 0.7902 fpr 0.0352 fa 30.63
+VAL 15 weight 0.75 real 0.7971 syn 0.8293 fpr 0.0452 fa 42.88
+VAL 15 weight 0.5 real 0.7826 syn 0.8146 fpr 0.0422 fa 33.69
+EPOCH 16 loss 0.34367 seconds 2.2
+EPOCH 17 loss 0.34134 seconds 2.3
+EPOCH 18 loss 0.33883 seconds 2.3
+VAL 18 weight 1.0 real 0.7826 syn 0.8195 fpr 0.0492 fa 49.0
+VAL 18 weight 0.75 real 0.7681 syn 0.8 fpr 0.0452 fa 39.82
+VAL 18 weight 0.5 real 0.7826 syn 0.7902 fpr 0.0412 fa 36.75
+EPOCH 19 loss 0.33378 seconds 2.2
+EPOCH 20 loss 0.32993 seconds 2.2
+EPOCH 21 loss 0.32353 seconds 2.4
+VAL 21 weight 1.0 real 0.7826 syn 0.8049 fpr 0.0462 fa 39.82
+VAL 21 weight 0.75 real 0.7536 syn 0.7756 fpr 0.0352 fa 30.63
+VAL 21 weight 0.5 real 0.7826 syn 0.8195 fpr 0.0422 fa 33.69
+EPOCH 22 loss 0.31602 seconds 1.9
+EPOCH 23 loss 0.31861 seconds 1.9
+EPOCH 24 loss 0.3099 seconds 1.9
+VAL 24 weight 1.0 real 0.7971 syn 0.8341 fpr 0.0492 fa 43.8
+VAL 24 weight 0.75 real 0.7681 syn 0.8293 fpr 0.0462 fa 39.0
+VAL 24 weight 0.5 real 0.7681 syn 0.7951 fpr 0.0312 fa 30.63
+FINAL {"params": {"threshold": 0.75, "confirm": 0.2, "recovery": 0.4, "support": 0.0, "low": 0.65}, "real": {"tp": 60, "fn": 9, "recall": 0.8695652173913043, "false_alerts": 10, "false_alerts_per_hour": 30.627577156823904, "negative_clips": 24, "negative_clips_with_alert": 0, "negative_fpr": 0.0, "event_precision": 0.8571428571428571, "mean_delay_s": 0.8435211982763474, "duplicate_alerts": 4, "negative_clip_alerts": 0, "positive_clip_outside_window": 6, "missed_no_visible_pose": 0, "missed_weak_score": 2, "missed_other": 7, "monitored_hours": 0.326503136333524}, "synthetic": {"tp": 172, "fn": 33, "recall": 0.8390243902439024, "false_alerts": 62, "false_alerts_per_hour": 37.2, "negative_clips": 995, "negative_clips_with_alert": 49, "negative_fpr": 0.04924623115577889, "event_precision": 0.7350427350427351, "mean_delay_s": 0.7789447674418605, "duplicate_alerts": 10, "negative_clip_alerts": 49, "positive_clip_outside_window": 3, "missed_no_visible_pose": 2, "missed_weak_score": 7, "missed_other": 24, "monitored_hours": 1.6666666666666667}, "rank": [true, 0.8390243902439024, -37.2], "goal_met": false, "epoch": 6, "event_model_weight": 1.0}
