@@ -1,0 +1,134 @@
+{
+  "snapshot": "v5-recall",
+  "created_utc": "2026-12-03T23:37:14Z",
+  "status": "development-validation-best; independent test not run",
+  "git": {
+    "branch": "feat/SCRUM-96-real-data-benchmark",
+    "head": "faf1dff",
+    "note": "V5 code and artifacts are untracked in git; this snapshot is the preserved copy"
+  },
+  "source_run": "data/research/pose-runs/yolo26l-pose-ad33da8a29ea",
+  "pose": {
+    "model": "data/models/yolo26l-pose.pt",
+    "sha256": "ad33da8a29ea5772318c4c980844e47b56792d2b63815ad4e8e09c078c7d1abf",
+    "imgsz": 640,
+    "sampling_fps": 10.0,
+    "pipeline": "cuda-batch-v1"
+  },
+  "features": {
+    "mode": "dual-one-euro",
+    "dim": 159,
+    "raw_dim": 91,
+    "smoothed_dim": 68,
+    "pose_window": 96,
+    "context": 32
+  },
+  "architecture": {
+    "name": "EventAware",
+    "base": "DualPoseConvGRU",
+    "params": 94788,
+    "tensors": 30,
+    "input": "159 pose features per frame",
+    "temporal": "causal dilated Conv1d d=1,2,4,8 + GRU(64)",
+    "heads": ["phase 3-class", "incident event 1 logit"],
+    "causality": "no future frames"
+  },
+  "init_checkpoint": {
+    "file": "weights/init-dual-one-euro.pt",
+    "sha256": "24dfa6ed8d31676262c94bbf81bf28c748b80281c5ed8167b8a4414a2f58e218",
+    "architecture": "dual-one-euro-conv-gru",
+    "params": 94723,
+    "selection": "real-adaptation winner, epoch 9, combined trigger threshold 0.85 confirm 0.15"
+  },
+  "training": {
+    "seed": 4075,
+    "epochs": 24,
+    "optimizer": "AdamW",
+    "lr": 0.0004,
+    "weight_decay": 0.005,
+    "grad_clip": 2.0,
+    "batch_synthetic": 128,
+    "batch_real": 32,
+    "loss_mix": "0.7 * synthetic + 0.3 * real",
+    "window_loss": "event focal (gamma 1.5) + 0.25 phase CE + 0.2 hard-negative + 0.35 MIL",
+    "augmentation": "8% joint dropout, torso anchors preserved, both streams",
+    "validation_epochs": [1, 2, 3, 6, 9, 12, 15, 18, 21, 24]
+  },
+  "calibration": {
+    "thresholds": [0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.9, 0.95],
+    "confirm_s": [0.0, 0.1, 0.2],
+    "recovery_s": [0.4, 0.8],
+    "support": 0.0,
+    "low": 0.65,
+    "event_model_weights": [1.0, 0.75, 0.5],
+    "rank": "(max negative FPR <= 0.05, min recall across domains, -max alarms/hour)",
+    "selected": {
+      "epoch": 6,
+      "event_model_weight": 1.0,
+      "threshold": 0.75,
+      "confirm_s": 0.2,
+      "recovery_s": 0.4
+    }
+  },
+  "data": {
+    "real_manifest_records": 384,
+    "real_train_recordings": 226,
+    "real_train_windows": 908,
+    "real_val_recordings": 85,
+    "real_val_events": 69,
+    "real_val_negative_clips": 24,
+    "real_diagnostic_recordings": 73,
+    "synthetic_train_clips": 9600,
+    "synthetic_train_windows": 10840,
+    "synthetic_val_clips": 1200,
+    "synthetic_val_events": 205,
+    "synthetic_val_negative_clips": 995,
+    "sources": ["GMDCSA24", "Le2i", "MCFD", "URFD"],
+    "caucafall_used": false
+  },
+  "results": {
+    "target_recall": 0.95,
+    "goal_met": false,
+    "real": {
+      "tp": 60,
+      "fn": 9,
+      "recall": 0.8695652173913043,
+      "false_alerts": 10,
+      "false_alerts_per_hour": 30.627577156823904,
+      "negative_clips": 24,
+      "negative_clips_with_alert": 0,
+      "negative_fpr": 0.0,
+      "event_precision": 0.8571428571428571,
+      "mean_delay_s": 0.8435211982763474,
+      "duplicate_alerts": 4,
+      "positive_clip_outside_window": 6,
+      "missed_no_visible_pose": 0,
+      "missed_weak_score": 2,
+      "missed_other": 7,
+      "monitored_hours": 0.326503136333524
+    },
+    "synthetic": {
+      "tp": 172,
+      "fn": 33,
+      "recall": 0.8390243902439024,
+      "false_alerts": 62,
+      "false_alerts_per_hour": 37.2,
+      "negative_clips": 995,
+      "negative_clips_with_alert": 49,
+      "negative_fpr": 0.04924623115577889,
+      "event_precision": 0.7350427350427351,
+      "mean_delay_s": 0.7789447674418605,
+      "duplicate_alerts": 10,
+      "positive_clip_outside_window": 3,
+      "missed_no_visible_pose": 2,
+      "missed_weak_score": 7,
+      "missed_other": 24,
+      "monitored_hours": 1.6666666666666667
+    }
+  },
+  "next_stage": {
+    "planned": "uniform X1280 pose upgrade",
+    "state": "paused-for-hybrid-v6",
+    "completed_caches": 634
+  }
+}

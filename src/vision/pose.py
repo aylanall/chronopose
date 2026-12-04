@@ -15,23 +15,27 @@ class PoseEstimator(Protocol):
     def __call__(self, frame, t: float) -> List[PersonPose]: ...
 
 
-def load_estimator(model, device=None, imgsz=640) -> PoseEstimator:
-    if isinstance(device, str) and device.startswith("dml:"):
+def load_estimator(model, device=None, imgsz=640, half=False) -> PoseEstimator:
+    if isinstance(device, str) and (device.startswith("dml:") or device == "onnx-cpu"):
+        if half:
+            raise ValueError("FP16 is currently supported only by the CUDA YOLO backend")
         from src.vision.directml import DirectMLPoseTracker
 
-        return DirectMLPoseTracker(model, int(device.split(":")[1]), imgsz)
-    return YoloPoseTracker(model, device=device, imgsz=imgsz)
+        return DirectMLPoseTracker(model, None if device == "onnx-cpu" else int(device.split(":")[1]), imgsz)
+    return YoloPoseTracker(model, device=device, imgsz=imgsz, half=half)
 
 
 class YoloPoseTracker:
     """YOLO-pose с ByteTrack. Модель скачивается ultralytics при первом запуске."""
 
     def __init__(self, model: str = "yolo26n-pose.pt", tracker: str = "bytetrack.yaml",
-                 conf: float = 0.1, imgsz: int = 640, device: Optional[str] = None) -> None:
+                 conf: float = 0.1, imgsz: int = 640, device: Optional[str] = None,
+                 half: bool = False) -> None:
         from ultralytics import YOLO
 
         self.model = YOLO(model)
         self.tracker, self.conf, self.imgsz, self.device = tracker, conf, imgsz, device
+        self.half = half
 
     def reset(self):
         for tracker in getattr(self.model.predictor, "trackers", ()):
@@ -39,14 +43,33 @@ class YoloPoseTracker:
 
     def __call__(self, frame, t: float) -> List[PersonPose]:
         res = self.model.track(frame, persist=True, tracker=self.tracker, conf=self.conf,
-                               imgsz=self.imgsz, device=self.device, verbose=False, classes=[0])[0]
+                               imgsz=self.imgsz, device=self.device, half=self.half, verbose=False, classes=[0])[0]
+        return self._people(res)
+
+    def batch(self, frames) -> List[List[PersonPose]]:
+        """Offline, ordered frames of ONE camera only; bounded microbatch, one tracker."""
+        if not 1 <= len(frames) <= 16:
+            raise ValueError("batch size must be within 1..16")
+        if len(frames) == 1:
+            return [self(frames[0], 0)]
+        results = self.model.track(list(frames), persist=True, tracker=self.tracker, conf=self.conf,
+                                   imgsz=self.imgsz, device=self.device, half=self.half,
+                                   verbose=False, classes=[0])
+        if len(results) != len(frames):
+            raise RuntimeError("pose batch returned unexpected number of frames")
+        return [self._people(res) for res in results]
+
+    @staticmethod
+    def _people(res) -> List[PersonPose]:
         if res.keypoints is None or res.boxes is None or res.boxes.id is None:
             return []
-        boxes = res.boxes.xyxy.cpu().numpy()
-        ids = res.boxes.id.cpu().numpy().astype(int)
-        scores = res.boxes.conf.cpu().numpy()
-        kxy = res.keypoints.xy.cpu().numpy()
-        kconf = res.keypoints.conf.cpu().numpy() if res.keypoints.conf is not None else None
+        # Transfer each backing tensor only once; CPU views share these buffers.
+        box_data, keypoint_data = res.boxes.cpu(), res.keypoints.cpu()
+        boxes = box_data.xyxy.numpy()
+        ids = box_data.id.numpy().astype(int)
+        scores = box_data.conf.numpy()
+        kxy = keypoint_data.xy.numpy()
+        kconf = keypoint_data.conf.numpy() if keypoint_data.conf is not None else None
         people = []
         for i, box in enumerate(boxes):
             pts = [(float(x), float(y), float(kconf[i][j]) if kconf is not None else 1.0)

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "le2i-Coffee_room_01-1",
+    "dataset": "Le2i",
+    "path": "le2i-v2/Coffee_room_01/Coffee_room_01/Videos/video (1).avi",
+    "sha256": "c3b8788478959469a85092046e6709f19dc835b994ff341b8fe20ad8fc5f3257",
+    "fall": true,
+    "start_frame": 48,
+    "end_frame": 80,
+    "annotation": "le2i-v2/Coffee_room_01/Coffee_room_01/Annotation_files/video (1).txt",
+    "annotation_sha256": "469c94ad2c24ab7d43170a41ad48c28ca8958d4a4750439a0215847c03642cf8"
+  },
+  {
+    "id": "le2i-Coffee_room_01-2",
+    "dataset": "Le2i",
+    "path": "le2i-v2/Coffee_room_01/Coffee_room_01/Videos/video (2).avi",
+    "sha256": "4b81d3efedeff13fee08eb536e0dc631f0b57219a10a9b977e9dbe4b1da532b8",
+    "fall": true,
+    "start_frame": 192,
+    "end_frame": 219,
+    "annotation": "le2i-v2/Coffee_room_01/Coffee_room_01/Annotation_files/video (2).txt",
+    "annotation_sha256": "5ba9fd01c1cd954f4249b5fe6010754af03c6952d59e055285a2b95cc98cb15d"
+  },
+  {
+    "id": "le2i-Coffee_room_01-3",
+    "dataset": "Le2i",
+    "path": "le2i-v2/Coffee_room_01/Coffee_room_01/Videos/video (3).avi",
+    "sha256": "c35f8da264698069346f72fb2b3055f5f7896a8d7a64210aede816878545259c",
+    "fall": true,
+    "start_frame": 223,
+    "end_frame": 261,
+    "annotation": "le2i-v2/Coffee_room_01/Coffee_room_01/Annotation_files/video (3).txt",
+    "annotation_sha256": "dda5b84a0c2ec8a2678fcc071bd8c8d03da7a0387e62d13947fee4d7bbe6f979"
+  },
+  {
+    "id": "le2i-Home_01-1",
+    "dataset": "Le2i",
+    "path": "le2i-v2/Home_01/Home_01/Videos/video (1).avi",
+    "sha256": "fe9e96f00dfd0e851ef12e3a184a521432ea0f32dd6fa507da99686e21be5443",
+    "fall": true,
+    "start_frame": 144,
+    "end_frame": 164,
+    "annotation": "le2i-v2/Home_01/Home_01/Annotation_files/video (1).txt",
+    "annotation_sha256": "cd7a68df0fad074d7dafcf34350e4b2875a51a58455afc1f5b7f25533fcbf679"
+  },
+  {
+    "id": "gmdcsa-1-ADL",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 1/ADL/01.mp4",
+    "sha256": "781f8a2ec152ba27c2d405b15af5f4a28f453c6e839b61ed3f4f5e2aa9a19aa4",
+    "fall": false,
+    "subject": 1,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 1/ADL.csv",
+    "annotation_sha256": "1967933a6bca98c70f2d1fa5c7eacd8926a007023acc06cfd33148f9098d96ad"
+  },
+  {
+    "id": "gmdcsa-1-Fall",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 1/Fall/01.mp4",
+    "sha256": "9807eb2335544fc18df2438aa4b5a9df6cd01b3d92bc813339dd4fa29306ee6b",
+    "fall": true,
+    "subject": 1,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 1/Fall.csv",
+    "annotation_sha256": "0edea66fd1212d68f70fa4516a36949d841df6971ef4dcffc79ee70e89b044da"
+  },
+  {
+    "id": "gmdcsa-2-ADL",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 2/ADL/01.mp4",
+    "sha256": "700b8e5e81952f83d62ec0016555d2f8a3d38a9d62ebd1e6c907e12b14aa8d20",
+    "fall": false,
+    "subject": 2,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 2/ADL.csv",
+    "annotation_sha256": "0aac240af06255acecd27aea5aa871c9c1705ba13f02a727fa96c6c83473b226"
+  },
+  {
+    "id": "gmdcsa-2-Fall",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 2/Fall/01.mp4",
+    "sha256": "0448c122dbfdffc423cc6e282cb54f60d801fc1c741de9aafca3f051db7c1abb",
+    "fall": true,
+    "subject": 2,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 2/Fall.csv",
+    "annotation_sha256": "6593b08c80f0d3f3c2692acdac01bb0c12636d80d9814c4692a3d70515388b5b"
+  },
+  {
+    "id": "gmdcsa-3-ADL",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 3/ADL/01.mp4",
+    "sha256": "17c8df7c792a8b48707003971c9b2a44dd2a75a227b8060570600a263baf7c85",
+    "fall": false,
+    "subject": 3,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 3/ADL.csv",
+    "annotation_sha256": "985eefa1d3a77e56bacf17b36682a449ac8b89de0837a4ec5e6e38c60fc72a7f"
+  },
+  {
+    "id": "gmdcsa-3-Fall",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 3/Fall/01.mp4",
+    "sha256": "89ed574427ac26e03bc951a43fd98bd9e57cf85d55335fa359b0632050365864",
+    "fall": true,
+    "subject": 3,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 3/Fall.csv",
+    "annotation_sha256": "96947f2fff1d1d3c7a622b825dbd81e95031c450e1561e7e7f64929b5bb55e8b"
+  },
+  {
+    "id": "gmdcsa-4-ADL",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 4/ADL/01.mp4",
+    "sha256": "820bbbb1189ee2fe176b453e3dc26b730cd9a22fe6b0a18b42410732513b8e43",
+    "fall": false,
+    "subject": 4,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 4/ADL.csv",
+    "annotation_sha256": "c14dafd124d52d91afe437d50b9bca9a38b90e64fd535e41d642eb6437d3959b"
+  },
+  {
+    "id": "gmdcsa-4-Fall",
+    "dataset": "GMDCSA24",
+    "path": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 4/Fall/01.mp4",
+    "sha256": "be235fef9bda633f5f63ccbc28c1dbb6c0138728c5b1696d86f7a6e0c66f4516",
+    "fall": true,
+    "subject": 4,
+    "annotation": "gmdcsa24-v1/ekramalam-GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-d3edb5d/Subject 4/Fall.csv",
+    "annotation_sha256": "da3b9ddb6e81f6dc608df21411808679353c248e613ad0592df5c8fb860f366d"
+  }
+]

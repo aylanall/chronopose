@@ -1,6 +1,7 @@
 [tool.ruff]
 line-length = 120
 target-version = "py39"  # у части команды локально Python 3.9; CI — 3.11
+extend-exclude = ["artifacts"]
 
 [tool.ruff.lint]
 # Набор правил фиксирован, чтобы локальный ruff, pre-commit и CI проверяли одно и то же
@@ -12,4 +13,5 @@ ignore = ["UP006", "UP007", "UP035", "UP045"]
 "scripts/*.py" = ["E402"]  # скрипты добавляют корень проекта в sys.path до импортов
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 pythonpath = ["."]

@@ -1,0 +1,55 @@
+{
+  "scope": "IMU impact corroboration on staged trial recordings, not fall-event detection",
+  "source": "enricogrimaldi/falls-vs-normal-activities",
+  "version": 1,
+  "sha256": "6321f75de811facf10bef706c637461e90e0fbd36a37a9cabee9e132471380f7",
+  "trials": 242,
+  "samples": 96800,
+  "sample_rate_hz": 20,
+  "threshold_ms2": 12.0,
+  "window_s": 2,
+  "hop_s": 0.5,
+  "confusion": {
+    "tp": 139,
+    "fp": 48,
+    "tn": 55,
+    "fn": 0
+  },
+  "by_label": {
+    "fall": {
+      "n": 46,
+      "impact": 46
+    },
+    "rfall": {
+      "n": 13,
+      "impact": 13
+    },
+    "lfall": {
+      "n": 10,
+      "impact": 10
+    },
+    "fall+rfall": {
+      "n": 1,
+      "impact": 1
+    },
+    "light": {
+      "n": 69,
+      "impact": 69
+    },
+    "sit": {
+      "n": 40,
+      "impact": 6
+    },
+    "walk": {
+      "n": 48,
+      "impact": 33
+    },
+    "step": {
+      "n": 15,
+      "impact": 9
+    }
+  },
+  "sensitivity": 1.0,
+  "specificity": 0.5339805825242718,
+  "wall_s": 1.3582536999965669
+}
