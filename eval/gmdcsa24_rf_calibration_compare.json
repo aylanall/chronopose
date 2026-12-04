@@ -1,0 +1,31 @@
+{
+  "dataset": "GMDC-SA24",
+  "total_videos": 160,
+  "plain_rf": {
+    "videos_evaluated": 160,
+    "videos_with_errors": 0,
+    "TP": 30,
+    "FN": 49,
+    "FP": 5,
+    "TN": 76,
+    "recall": 0.379746835443038,
+    "precision": 0.8571428571428571,
+    "F1": 0.5263157894736843,
+    "false_alarm_rate": 0.06172839506172839
+  },
+  "temperature_scaled_rf": {
+    "videos_evaluated": 160,
+    "videos_with_errors": 0,
+    "TP": 33,
+    "FN": 46,
+    "FP": 12,
+    "TN": 69,
+    "recall": 0.4177215189873418,
+    "precision": 0.7333333333333333,
+    "F1": 0.5322580645161289,
+    "false_alarm_rate": 0.14814814814814814
+  },
+  "temperature": 0.5186115922820322,
+  "calibration_source": "synthetic held-out scenes; real-domain calibration is not established by this evaluation",
+  "csv": "D:\\chronopose-vision-env\\gmdcsa24_rf_calibration_compare.csv"
+}

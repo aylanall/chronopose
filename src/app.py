@@ -183,6 +183,11 @@ def main(argv=None) -> None:
     p.add_argument("--simulate-imu", action="store_true", help="с --synthetic публиковать синтетический IMU и в MQTT")
     p.add_argument("--device", default="imu_001", help="телефон-IMU, привязанный к камере")
     p.add_argument("--classifier", default="rules", choices=["rules", "forest"])
+    p.add_argument(
+        "--calibration",
+        default=None,
+        help="JSON-файл Temperature Scaling для Random Forest",
+    )
     p.add_argument("--model", default="yolo26n-pose.pt")
     p.add_argument("--db", default=None, help="sqlite:///data/chronopose.db или postgresql://…")
     p.add_argument("--journal", default=os.environ.get("EVENT_JOURNAL", "data/event-journal.db"),
@@ -190,6 +195,8 @@ def main(argv=None) -> None:
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
     a = p.parse_args(argv)
+    if a.calibration and a.classifier != "forest":
+        p.error("--calibration можно использовать только вместе с --classifier forest")
     if not a.synthetic and not a.camera:
         p.error("нужен --camera или --synthetic")
     if a.simulate_imu and not a.synthetic:
@@ -228,7 +235,10 @@ def main(argv=None) -> None:
     journal = EventJournal(a.journal)
     store = Store(a.db, lazy=True)
     pipe = Pipeline(bus=bus, store=store, imu=imu, devices={a.device: a.camera_id},
-                    classifier=load_classifier(a.classifier), zones={a.camera_id: a.zone}, async_delivery=True,
+                    classifier=load_classifier(
+                        a.classifier,
+                        calibration_path=a.calibration,
+                    ), zones={a.camera_id: a.zone}, async_delivery=True,
                     journal=journal)
     ctx = Context(pipe, store, imu, bus)
     for name, source in sources.items():

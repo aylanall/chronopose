@@ -1,0 +1,92 @@
+{
+  "method": "multiclass_temperature_scaling_on_log_rf_probabilities",
+  "model_path": "C:\\Users\\pyapi\\chronopose\\models\\fall_forest.joblib",
+  "model_classes": [
+    "fall",
+    "lie",
+    "stand",
+    "walk"
+  ],
+  "temperature": 0.5186115922820322,
+  "calibration_split": {
+    "source": "deterministic synthetic scenes from scripts/train_classifier.py",
+    "scene_seed_start": 10000,
+    "scenes": 40,
+    "windows": 607
+  },
+  "independent_test_split": {
+    "source": "deterministic synthetic scenes from scripts/train_classifier.py",
+    "scene_seed_start": 10040,
+    "scenes": 35,
+    "windows": 532
+  },
+  "calibration_metrics_before": {
+    "windows": 607,
+    "accuracy": 0.9670510708401977,
+    "multiclass_nll": 0.14951207405631045,
+    "multiclass_brier": 0.07590574230241062,
+    "top_label_ece_15_bins": 0.06650628618303794,
+    "fall_probability": {
+      "brier": 0.0008478590695566185,
+      "ece": 0.005147559837633751
+    },
+    "class_counts": {
+      "fall": 48,
+      "lie": 71,
+      "stand": 400,
+      "walk": 88
+    }
+  },
+  "calibration_metrics_after": {
+    "windows": 607,
+    "accuracy": 0.9670510708401977,
+    "multiclass_nll": 0.11452881150097691,
+    "multiclass_brier": 0.06191610881051248,
+    "top_label_ece_15_bins": 0.016374647064758555,
+    "fall_probability": {
+      "brier": 0.0002187056105729842,
+      "ece": 0.0012575309360974125
+    },
+    "class_counts": {
+      "fall": 48,
+      "lie": 71,
+      "stand": 400,
+      "walk": 88
+    }
+  },
+  "test_metrics_before": {
+    "windows": 532,
+    "accuracy": 0.9323308270676691,
+    "multiclass_nll": 0.1657397877198115,
+    "multiclass_brier": 0.09693048660490236,
+    "top_label_ece_15_bins": 0.03823416748982009,
+    "fall_probability": {
+      "brier": 0.00406690025036189,
+      "ece": 0.005503976073070188
+    },
+    "class_counts": {
+      "fall": 61,
+      "lie": 89,
+      "stand": 208,
+      "walk": 174
+    }
+  },
+  "test_metrics_after": {
+    "windows": 532,
+    "accuracy": 0.9323308270676691,
+    "multiclass_nll": 0.1670033367398029,
+    "multiclass_brier": 0.10272604905346018,
+    "top_label_ece_15_bins": 0.03606658381018872,
+    "fall_probability": {
+      "brier": 0.003824536450960842,
+      "ece": 0.003972156052443273
+    },
+    "class_counts": {
+      "fall": 61,
+      "lie": 89,
+      "stand": 208,
+      "walk": 174
+    }
+  },
+  "warning": "Synthetic-domain calibration only. Do not claim this establishes real-world calibration; the calibration must be validated on independently labelled real windows when available."
+}

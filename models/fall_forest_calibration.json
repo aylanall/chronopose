@@ -1,0 +1,13 @@
+{
+  "method": "multiclass_temperature_scaling_on_log_rf_probabilities",
+  "temperature": 0.5186115922820322,
+  "classes": [
+    "fall",
+    "lie",
+    "stand",
+    "walk"
+  ],
+  "fit_data": "synthetic_holdout_scenes",
+  "fit_scene_seed_start": 10000,
+  "fit_scenes": 40
+}

@@ -145,15 +145,108 @@ def test_window_tensor_shape_and_missing_mask():
 
 def test_forest_training_runs_and_beats_chance(tmp_path):
     import json
+    import math
 
     from scripts import train_classifier as tc
-    from src.models.classifier import ForestClassifier
+    from src.models.classifier import ForestClassifier, load_classifier
 
     out = tmp_path / "rf.joblib"
     metrics = tmp_path / "metrics.json"
-    assert tc.main(["--scenes", "40", "--out", str(out), "--metrics", str(metrics)]) == 0
+
+    assert tc.main([
+        "--scenes", "40",
+        "--out", str(out),
+        "--metrics", str(metrics),
+    ]) == 0
+
+    # Обычный RF
     clf = ForestClassifier(str(out))
+    assert clf.temperature is None
+
     f = scene_features(Actor(1, 100, 40.0, fall_at=3.0), 4.0)
-    assert max(clf.predict_proba(f), key=clf.predict_proba(f).get) == "fall"
+    raw = clf.predict_proba(f)
+
+    assert max(raw, key=raw.get) == "fall"
+
     m = json.loads(metrics.read_text(encoding="utf-8"))
     assert m["macro_f1"]["forest"] > 0.5
+
+    # Создаём временную конфигурацию калибровки
+    calibration_path = tmp_path / "calibration.json"
+
+    calibration = {
+        "method": "multiclass_temperature_scaling_on_log_rf_probabilities",
+        "temperature": 0.5,
+        "classes": [str(c) for c in clf.model.classes_],
+    }
+
+    calibration_path.write_text(
+        json.dumps(calibration),
+        encoding="utf-8",
+    )
+
+    # Проверяем калиброванный RF
+    calibrated = ForestClassifier(
+        str(out),
+        str(calibration_path),
+    )
+
+    result = calibrated.predict_proba(f)
+
+    assert calibrated.temperature == pytest.approx(0.5)
+    assert sum(result.values()) == pytest.approx(1.0)
+    assert all(0.0 <= p <= 1.0 for p in result.values())
+
+    # Проверяем правильность Temperature Scaling
+    logits = {
+        key: math.log(max(value, 1e-12)) / 0.5
+        for key, value in raw.items()
+    }
+
+    maximum = max(logits.values())
+    exp_values = {
+        key: math.exp(value - maximum)
+        for key, value in logits.items()
+    }
+
+    total = sum(exp_values.values())
+    expected = {
+        key: value / total
+        for key, value in exp_values.items()
+    }
+
+    assert result == pytest.approx(expected)
+
+    # Проверяем подключение через load_classifier
+    loaded = load_classifier(
+        kind="forest",
+        path=str(out),
+        calibration_path=str(calibration_path),
+    )
+
+    assert isinstance(loaded, ForestClassifier)
+    assert loaded.temperature == pytest.approx(0.5)
+
+    # Неправильная температура должна вызывать ошибку
+    bad_temperature = dict(calibration)
+    bad_temperature["temperature"] = 0
+
+    bad_path = tmp_path / "bad_temperature.json"
+    bad_path.write_text(json.dumps(bad_temperature), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="finite positive"):
+        ForestClassifier(str(out), str(bad_path))
+
+    # Несовпадающие классы тоже должны вызывать ошибку
+    bad_classes = dict(calibration)
+    bad_classes["classes"] = ["unknown"]
+
+    bad_classes_path = tmp_path / "bad_classes.json"
+    bad_classes_path.write_text(json.dumps(bad_classes), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="classes do not match"):
+        ForestClassifier(str(out), str(bad_classes_path))
+
+    # Калибровка не должна применяться к Rules
+    with pytest.raises(ValueError, match="only for the forest"):
+        load_classifier("rules", calibration_path=str(calibration_path))
